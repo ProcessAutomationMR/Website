@@ -9,6 +9,7 @@ import {
   createSuccessResponse,
   handleOPTIONS,
   createRateLimitHeaders,
+  isOriginAllowed,
   CORSConfig,
   RateLimitConfig,
   RATE_LIMIT_PRESETS,
@@ -19,30 +20,7 @@ import {
   createValidationErrorResponse,
 } from "../_shared/validation.ts";
 
-const PRODUCTION_ORIGINS = new Set([
-  "https://gbm-menuiserie.fr",
-  "https://www.gbm-menuiserie.fr",
-]);
-
-const DEV_ORIGINS = new Set([
-  "http://localhost:5173",
-  "http://localhost:4173",
-]);
-
-const IS_DEV = Deno.env.get("ENVIRONMENT") === "development";
-
-const ALLOWED_ORIGINS = IS_DEV
-  ? new Set([...PRODUCTION_ORIGINS, ...DEV_ORIGINS])
-  : PRODUCTION_ORIGINS;
-
-function isOriginAllowed(origin: string): boolean {
-  if (ALLOWED_ORIGINS.has(origin)) return true;
-  if (IS_DEV && origin.endsWith(".webcontainer-api.io")) return true;
-  return false;
-}
-
 const CORS_CONFIG: CORSConfig = {
-  allowedOrigins: [...ALLOWED_ORIGINS],
   allowedMethods: "POST, OPTIONS",
   allowedHeaders: "Content-Type, Authorization, X-Client-Info, Apikey, X-CSRF-Token",
   maxAge: "86400",
