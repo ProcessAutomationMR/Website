@@ -1,4 +1,26 @@
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.57.4";
+import {
+  createCORSHeaders as buildCORSHeaders,
+  isOriginAllowed as originAllowed,
+  type CORSConfig,
+} from "./cors.ts";
+
+export type { CORSConfig };
+
+export function isOriginAllowed(origin: string): boolean {
+  return originAllowed(origin, Deno.env.get("ENVIRONMENT") === "development");
+}
+
+export function createCORSHeaders(
+  origin: string,
+  config: CORSConfig,
+): Record<string, string> {
+  return buildCORSHeaders(
+    origin,
+    config,
+    Deno.env.get("ENVIRONMENT") === "development",
+  );
+}
 
 export interface SecurityHeaders {
   "Content-Security-Policy": string;
@@ -19,38 +41,6 @@ export const SECURITY_HEADERS: SecurityHeaders = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "geolocation=(), microphone=(), camera=(), payment=()",
 };
-
-export interface CORSConfig {
-  allowedOrigins: string[];
-  allowedMethods: string;
-  allowedHeaders: string;
-  maxAge?: string;
-}
-
-export function createCORSHeaders(
-  origin: string,
-  config: CORSConfig
-): Record<string, string> {
-  const isLocalDev = origin && (
-    origin.endsWith(".webcontainer-api.io") ||
-    origin.endsWith(".local-credentialless.webcontainer-api.io")
-  );
-  const isAllowed = origin && (config.allowedOrigins.includes(origin) || isLocalDev);
-  const allowedOrigin = isAllowed ? origin : config.allowedOrigins[0];
-
-  const headers: Record<string, string> = {
-    "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Allow-Methods": config.allowedMethods,
-    "Access-Control-Allow-Headers": config.allowedHeaders,
-    "Vary": "Origin",
-  };
-
-  if (config.maxAge) {
-    headers["Access-Control-Max-Age"] = config.maxAge;
-  }
-
-  return headers;
-}
 
 export interface RateLimitConfig {
   maxRequests: number;
