@@ -43,7 +43,7 @@ interface Subcategory {
 }
 
 export function CategoryPage() {
-  const { category } = useParams<{ category: string }>();
+  const { category: categoryParam } = useParams<{ category: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [projects, setProjects] = useState<Project[]>([]);
@@ -82,17 +82,32 @@ export function CategoryPage() {
     'laquage': '9eb82e1c-d5af-4ab6-be98-f609aed51242'
   };
 
-  const actualCategory = categoryMap[category || ''] || category;
-  const categoryId = categoryIdMap[category || ''];
+  const categorySlug = (categoryParam || '').toLowerCase();
+  const actualCategory = categoryMap[categorySlug] || categoryParam;
+  const categoryId = categoryIdMap[categorySlug];
 
   useEffect(() => {
     const fromUrl = searchParams.get('subcategory');
     if (fromUrl) {
       setSelectedSubcategoryId(fromUrl);
-      setSearchParams({}, { replace: true });
     } else {
       setSelectedSubcategoryId('');
     }
+
+    const needsCanonicalSlug = Boolean(
+      categoryParam && categoryParam !== categorySlug && categoryMap[categorySlug]
+    );
+
+    if (needsCanonicalSlug) {
+      const nextSearch = fromUrl ? '' : searchParams.toString();
+      navigate(
+        { pathname: `/category/${categorySlug}`, search: nextSearch ? `?${nextSearch}` : '' },
+        { replace: true }
+      );
+    } else if (fromUrl) {
+      setSearchParams({}, { replace: true });
+    }
+
     fetchProjects();
     fetchSubcategories();
   }, [actualCategory, categoryId]);
@@ -249,7 +264,7 @@ export function CategoryPage() {
 
   const closeProjectDetail = () => {
     if (selectedProject) {
-      sessionStorage.setItem(`lastSubcategory_${category}`, selectedSubcategoryId);
+      sessionStorage.setItem(`lastSubcategory_${categorySlug}`, selectedSubcategoryId);
       navigate(`/product/${selectedProject.id}`);
     }
   };
@@ -258,7 +273,7 @@ export function CategoryPage() {
     analyticsService.logButtonClick('Next image in carousel');
     if (currentImageIndex === projectImages.length - 1) {
       if (selectedProject) {
-        sessionStorage.setItem(`lastSubcategory_${category}`, selectedSubcategoryId);
+        sessionStorage.setItem(`lastSubcategory_${categorySlug}`, selectedSubcategoryId);
         navigate(`/product/${selectedProject.id}`);
       }
     } else {
@@ -299,7 +314,7 @@ export function CategoryPage() {
       }
 
       setTimeout(() => {
-        sessionStorage.setItem(`lastSubcategory_${category}`, selectedSubcategoryId);
+        sessionStorage.setItem(`lastSubcategory_${categorySlug}`, selectedSubcategoryId);
         navigate(`/product/${selectedProject.id}`);
       }, 500);
     }
@@ -335,7 +350,7 @@ export function CategoryPage() {
   const hasActiveFilters = selectedStyle || selectedMaterial;
 
   const getCategoryDescription = () => {
-    if (category === 'menuiserie') {
+    if (categorySlug === 'menuiserie') {
       return (
         <div className="mt-8 max-w-4xl space-y-6 text-neutral-300 font-light leading-relaxed">
           <p className="text-lg">
@@ -351,7 +366,7 @@ export function CategoryPage() {
       );
     }
 
-    if (category === 'agencement') {
+    if (categorySlug === 'agencement') {
       return (
         <div className="mt-8 max-w-4xl space-y-6 text-neutral-300 font-light leading-relaxed">
           <p className="text-lg">
@@ -367,7 +382,7 @@ export function CategoryPage() {
       );
     }
 
-    if (category === 'agencement-magasins') {
+    if (categorySlug === 'agencement-magasins') {
       return (
         <div className="mt-8 max-w-4xl space-y-6 text-neutral-300 font-light leading-relaxed">
           <p className="text-lg">
@@ -383,7 +398,7 @@ export function CategoryPage() {
       );
     }
 
-    if (category === 'laquage') {
+    if (categorySlug === 'laquage') {
       return (
         <div className="mt-8 max-w-4xl space-y-6 text-neutral-300 font-light leading-relaxed">
           <p className="text-lg">

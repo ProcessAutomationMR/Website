@@ -191,7 +191,7 @@ export function Home() {
                 description: "Bars, restaurants, commerces et bureaux — agencements professionnels sur mesure",
               },
               {
-                to: "/category/Laquage",
+                to: "/category/laquage",
                 label: "Laquage category",
                 image: "Homepage/Laquage.jpg",
                 title: "Laquage",
