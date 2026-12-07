@@ -1,8 +1,27 @@
-import { defineConfig } from 'vite';
+import { copyFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// GitHub Pages has no rewrite for client routes. It serves 404.html for a
+// missing path and keeps that path in the address bar, so the fallback must
+// be the built app.
+function githubPagesSpaFallback(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'github-pages-spa-fallback',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      copyFileSync(resolve(outDir, 'index.html'), resolve(outDir, '404.html'));
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), githubPagesSpaFallback()],
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
