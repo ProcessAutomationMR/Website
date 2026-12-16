@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
 import { CookieConsent } from './components/CookieConsent';
+import { SeoManager } from './components/SeoManager';
 import { Home } from './pages/Home';
 import { CategoryPage } from './pages/CategoryPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -15,18 +16,20 @@ import { BordeauxPage } from './pages/BordeauxPage';
 import { ArcachonPage } from './pages/ArcachonPage';
 import { CapFerretPage } from './pages/CapFerretPage';
 import { BergeracPage } from './pages/BergeracPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <SeoManager />
       <div className="min-h-screen flex flex-col">
         <Header />
         <main className="flex-grow">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/projects" element={<AllProjectsPage />} />
-            <Route path="/category/:category" element={<CategoryPage />} />
+            <Route path="/category/:category/:subcategory?" element={<CategoryPage />} />
             <Route path="/product/:projectId" element={<ProductDetailPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/menuisier-sarlat" element={<SarlatPage />} />
@@ -36,6 +39,7 @@ function App() {
             <Route path="/menuisier-bergerac" element={<BergeracPage />} />
             <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
             <Route path="/politique-confidentialite" element={<PolitiqueConfidentialitePage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>
         <Footer />

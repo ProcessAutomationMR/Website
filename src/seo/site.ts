@@ -1,0 +1,138 @@
+export const SITE_ORIGIN = 'https://www.gbmmenuiserie.com';
+
+export const CATEGORIES = [
+  { id: 'a8863264-327f-414d-86ed-586bca12fdc3', name: 'Menuiserie', slug: 'menuiserie' },
+  { id: '51560d32-76d2-4215-94ac-e8da1f919f0b', name: 'Agencement', slug: 'agencement' },
+  { id: '8d91be24-826b-4c9b-a2a3-46a90117d0ad', name: 'Agencement de magasins', slug: 'agencement-magasins' },
+  { id: '9eb82e1c-d5af-4ab6-be98-f609aed51242', name: 'Laquage', slug: 'laquage' },
+] as const;
+
+export type CategorySlug = (typeof CATEGORIES)[number]['slug'];
+
+export function categoryBySlug(slug: string | undefined) {
+  if (!slug) return undefined;
+  const normalized = slug.toLowerCase();
+  return CATEGORIES.find((category) => category.slug === normalized);
+}
+
+export function categoryById(id: string | undefined) {
+  if (!id) return undefined;
+  return CATEGORIES.find((category) => category.id === id);
+}
+
+export function canonicalUrl(path: string): string {
+  if (!path || path === '/') return `${SITE_ORIGIN}/`;
+  const withSlash = path.startsWith('/') ? path : `/${path}`;
+  return `${SITE_ORIGIN}${withSlash.replace(/\/+$/, '')}`;
+}
+
+export function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’]/g, '-')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function subcategorySlugMap(items: { id: string; subcategory: string }[]): Map<string, string> {
+  const bases = items.map((item) => ({ id: item.id, base: slugify(item.subcategory) || 'sous-categorie' }));
+  const counts = new Map<string, number>();
+  for (const item of bases) {
+    counts.set(item.base, (counts.get(item.base) || 0) + 1);
+  }
+
+  const map = new Map<string, string>();
+  for (const item of bases) {
+    const duplicated = (counts.get(item.base) || 0) > 1;
+    map.set(item.id, duplicated ? `${item.base}-${item.id.slice(0, 8)}` : item.base);
+  }
+  return map;
+}
+
+export function toMetaDescription(text: string, fallback: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  const source = clean || fallback;
+  if (source.length <= 158) return source;
+  const cut = source.slice(0, 157);
+  const lastSpace = cut.lastIndexOf(' ');
+  const base = lastSpace > 80 ? cut.slice(0, lastSpace) : cut;
+  return `${base}…`;
+}
+
+export const CATEGORY_DESCRIPTIONS: Record<string, string> = {
+  menuiserie:
+    "Menuiserie traditionnelle sur mesure à Sigoulès : portes, fenêtres, volets et bois massif, de Bordeaux à Sarlat.",
+  agencement:
+    "Agencement sur mesure : dressings, cuisines, bibliothèques et rangements, près de Bordeaux, Bergerac et Sarlat.",
+  'agencement-magasins':
+    "Agencement de magasins, bars et restaurants sur mesure en Nouvelle-Aquitaine, par GBM Menuiserie.",
+  laquage:
+    "Laquage professionnel à Bergerac, Bordeaux et Sarlat : finitions mates, satinées ou brillantes sur menuiseries et meubles.",
+};
+
+export interface StaticPageMeta {
+  title: string;
+  description: string;
+}
+
+export const STATIC_PAGES: Record<string, StaticPageMeta> = {
+  '/': {
+    title: 'GBM Menuiserie | Artisan menuisier à Sigoulès',
+    description:
+      "Menuiserie et agencement sur mesure à Sigoulès. Portes, fenêtres, cuisines, dressings et laquage, de Bordeaux à Sarlat.",
+  },
+  '/contact': {
+    title: 'Contact | GBM Menuiserie',
+    description:
+      "Contactez GBM Menuiserie à Sigoulès. 10 voie de la Peyre, 24240 Sigoulès — 06 31 05 04 85.",
+  },
+  '/menuisier-sarlat': {
+    title: 'Menuisier à Sarlat-la-Canéda | GBM Menuiserie',
+    description:
+      "Menuisier à Sarlat-la-Canéda : menuiserie sur mesure, agencement et laquage en Dordogne, par GBM Menuiserie.",
+  },
+  '/menuisier-bordeaux': {
+    title: 'Menuisier à Bordeaux | GBM Menuiserie',
+    description:
+      "Menuisier à Bordeaux et dans la métropole : menuiserie sur mesure, agencement et laquage, par GBM Menuiserie.",
+  },
+  '/menuisier-arcachon': {
+    title: 'Menuisier à Arcachon | GBM Menuiserie',
+    description:
+      "Menuisier à Arcachon et sur le Bassin : menuiserie sur mesure, agencement et laquage, par GBM Menuiserie.",
+  },
+  '/menuisier-cap-ferret': {
+    title: 'Menuisier au Cap Ferret | GBM Menuiserie',
+    description:
+      "Menuisier au Cap Ferret : menuiserie sur mesure, agencement et laquage sur la presqu'île, par GBM Menuiserie.",
+  },
+  '/menuisier-bergerac': {
+    title: 'Menuisier à Bergerac | GBM Menuiserie',
+    description:
+      "Menuisier à Bergerac et en Dordogne : menuiserie sur mesure, agencement et laquage, par GBM Menuiserie.",
+  },
+  '/mentions-legales': {
+    title: 'Mentions légales | GBM Menuiserie',
+    description:
+      "Mentions légales de GBM Menuiserie, SARL à Sigoulès. Éditeur, directeur de publication et hébergement.",
+  },
+  '/politique-confidentialite': {
+    title: 'Politique de confidentialité | GBM Menuiserie',
+    description:
+      "Politique de confidentialité de GBM Menuiserie : données collectées, cookies et vos droits.",
+  },
+};
+
+export const PROJECTS_PAGE = {
+  title: 'Nos créations | GBM Menuiserie',
+  description:
+    "Réalisations de menuiserie, agencement, agencement de magasins et laquage par GBM Menuiserie à Sigoulès.",
+};
+
+export const NOT_FOUND_PAGE = {
+  title: 'Page introuvable | GBM Menuiserie',
+  description: "Cette page n'existe pas. Découvrez les réalisations de GBM Menuiserie, artisan menuisier à Sigoulès.",
+};

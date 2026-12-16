@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -6,6 +6,11 @@ import { ProjectDescriptionModal } from '../components/ProjectDescriptionModal';
 import { analyticsService } from '../services/analytics.service';
 import { incrementProjectRanking } from '../services/project.service';
 import DOMPurify from 'dompurify';
+import { DocumentMeta } from '../components/DocumentMeta';
+import { PageReady } from '../components/PageReady';
+import { NotFoundPage } from './NotFoundPage';
+import { categoryById, toMetaDescription } from '../seo/site';
+import { stripHtmlTags } from '../utils/html.utils';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
@@ -53,19 +58,6 @@ export function ProductDetailPage() {
   const slideshowIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const allImagesRef = useRef<string[]>([]);
   const slideshowActiveRef = useRef(false);
-
-  const categoryIdToSlugMap: Record<string, string> = {
-    'a8863264-327f-414d-86ed-586bca12fdc3': 'menuiserie',
-    '51560d32-76d2-4215-94ac-e8da1f919f0b': 'agencement',
-    '8d91be24-826b-4c9b-a2a3-46a90117d0ad': 'agencement-magasins',
-    '9eb82e1c-d5af-4ab6-be98-f609aed51242': 'laquage'
-  };
-
-  const categoryIdToNameMap: Record<string, string> = {
-    'a8863264-327f-414d-86ed-586bca12fdc3': 'Menuiserie',
-    '51560d32-76d2-4215-94ac-e8da1f919f0b': 'Agencement',
-    '8d91be24-826b-4c9b-a2a3-46a90117d0ad': 'Agencement de magasins'
-  };
 
   useEffect(() => {
     if (projectId) {
@@ -301,23 +293,23 @@ export function ProductDetailPage() {
   }
 
   if (!project) {
-    return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-light text-white mb-4">Projet non trouvé</h2>
-          <button
-            onClick={() => navigate(-1)}
-            className="text-neutral-400 hover:text-white underline"
-          >
-            Retour
-          </button>
-        </div>
-      </div>
-    );
+    return <NotFoundPage />;
   }
+
+  const category = categoryById(project.category_id);
+  const description = toMetaDescription(
+    stripHtmlTags(project.description || ''),
+    `Réalisation ${project.title} par GBM Menuiserie, artisan menuisier à Sigoulès.`
+  );
 
   return (
     <div className="min-h-screen bg-black">
+      <DocumentMeta
+        title={`${project.title} | GBM Menuiserie`}
+        description={description}
+        path={`/product/${project.id}`}
+      />
+      <PageReady />
       <div className="bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-900 text-white relative overflow-hidden border-b border-neutral-800">
         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
         <div className="container mx-auto px-6 pt-36 pb-16 relative z-10">
@@ -332,7 +324,7 @@ export function ProductDetailPage() {
           <button
             onClick={() => {
               analyticsService.logButtonClick('Back button');
-              const categorySlug = categoryIdToSlugMap[project.category_id];
+              const categorySlug = category?.slug;
               if (categorySlug) {
                 const savedSubcategory = sessionStorage.getItem(`lastSubcategory_${categorySlug}`);
                 const url = savedSubcategory
@@ -360,10 +352,10 @@ export function ProductDetailPage() {
                 <li>/</li>
                 <li>
                   <a
-                    href={`/category/${categoryIdToSlugMap[project.category_id]}`}
+                    href={category ? `/category/${category.slug}` : '/projects'}
                     className="hover:text-white transition-colors capitalize"
                   >
-                    {categoryIdToNameMap[project.category_id]}
+                    {category?.name || 'Créations'}
                   </a>
                 </li>
                 <li>/</li>
@@ -464,10 +456,10 @@ export function ProductDetailPage() {
           <div className="mt-12 pt-6 border-t border-neutral-800">
             <div className="flex items-center justify-between px-6">
               {previousProject ? (
-                <button
+                <Link
+                  to={`/product/${previousProject.id}`}
                   onClick={() => {
                     analyticsService.logNavigation(`Previous project: ${previousProject.titre_court}`, project?.title);
-                    navigate(`/product/${previousProject.id}`);
                   }}
                   className="group flex items-center gap-3 text-neutral-400 hover:text-white transition-colors"
                 >
@@ -476,16 +468,16 @@ export function ProductDetailPage() {
                     <div className="text-xs uppercase tracking-wider mb-1">Précédent</div>
                     <div className="font-light">{previousProject.titre_court}</div>
                   </div>
-                </button>
+                </Link>
               ) : (
                 <div></div>
               )}
 
               {nextProject ? (
-                <button
+                <Link
+                  to={`/product/${nextProject.id}`}
                   onClick={() => {
                     analyticsService.logNavigation(`Next project: ${nextProject.titre_court}`, project?.title);
-                    navigate(`/product/${nextProject.id}`);
                   }}
                   className="group flex items-center gap-3 text-neutral-400 hover:text-white transition-colors"
                 >
@@ -494,7 +486,7 @@ export function ProductDetailPage() {
                     <div className="font-light">{nextProject.titre_court}</div>
                   </div>
                   <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </button>
+                </Link>
               ) : (
                 <div></div>
               )}

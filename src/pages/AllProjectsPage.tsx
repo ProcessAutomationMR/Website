@@ -7,6 +7,9 @@ import { analyticsService } from '../services/analytics.service';
 import { incrementProjectRanking } from '../services/project.service';
 import { stripHtmlTags } from '../utils/html.utils';
 import { logger } from '../utils/logger.utils';
+import { DocumentMeta } from '../components/DocumentMeta';
+import { PageReady } from '../components/PageReady';
+import { CATEGORIES, PROJECTS_PAGE } from '../seo/site';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
@@ -53,12 +56,11 @@ interface SubcategoryGroup {
   projects: Project[];
 }
 
-const categories: Category[] = [
-  { id: 'a8863264-327f-414d-86ed-586bca12fdc3', name: 'Menuiserie', slug: 'menuiserie' },
-  { id: '51560d32-76d2-4215-94ac-e8da1f919f0b', name: 'Agencement', slug: 'agencement' },
-  { id: '8d91be24-826b-4c9b-a2a3-46a90117d0ad', name: 'Agencement de magasins', slug: 'agencement-magasins' },
-  { id: '9eb82e1c-d5af-4ab6-be98-f609aed51242', name: 'Laquage', slug: 'laquage' }
-];
+const categories: Category[] = CATEGORIES.map((category) => ({
+  id: category.id,
+  name: category.name,
+  slug: category.slug,
+}));
 
 export function AllProjectsPage() {
   const navigate = useNavigate();
@@ -70,6 +72,7 @@ export function AllProjectsPage() {
   const [subcategoryGroups, setSubcategoryGroups] = useState<SubcategoryGroup[]>([]);
   const [projectImages, setProjectImages] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [imagesReady, setImagesReady] = useState(false);
 
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [slideshowImages, setSlideshowImages] = useState<string[]>([]);
@@ -129,6 +132,7 @@ export function AllProjectsPage() {
 
   const fetchProjects = async () => {
     setLoading(true);
+    setImagesReady(false);
 
     let query = supabase.from('projects').select('*');
 
@@ -147,7 +151,7 @@ export function AllProjectsPage() {
     if (!error && data) {
       setProjects(data);
       organizeBySubcategories(data);
-      fetchProjectImages(data);
+      void fetchProjectImages(data);
 
       const categoryName = categories.find(c => c.id === selectedCategoryId)?.name;
       if (selectedSubcategory) {
@@ -159,6 +163,10 @@ export function AllProjectsPage() {
       } else {
         analyticsService.logPageView('All Projects');
       }
+    } else {
+      setProjects([]);
+      setSubcategoryGroups([]);
+      setImagesReady(true);
     }
 
     setLoading(false);
@@ -185,10 +193,11 @@ export function AllProjectsPage() {
     setSubcategoryGroups(Array.from(subcategoryMap.values()));
   };
 
-  const fetchProjectImages = async (projects: Project[]) => {
+  const fetchProjectImages = async (projectList: Project[]) => {
     const imageMap: Record<string, string> = {};
 
-    for (const project of projects) {
+    try {
+    for (const project of projectList) {
       const { data: files } = await supabase.storage
         .from('Photos')
         .list(project.image_url);
@@ -207,6 +216,9 @@ export function AllProjectsPage() {
           setProjectImages(prev => ({ ...prev, [project.id]: `${project.image_url}/${imageFiles[0].name}` }));
         }
       }
+    }
+    } finally {
+      setImagesReady(true);
     }
   };
 
@@ -327,6 +339,8 @@ export function AllProjectsPage() {
 
   return (
     <div className="min-h-screen bg-black">
+      <DocumentMeta title={PROJECTS_PAGE.title} description={PROJECTS_PAGE.description} path="/projects" />
+      <PageReady ready={!loading && imagesReady} />
       <div className="bg-gradient-to-r from-neutral-900 to-neutral-800 text-white pt-44 pb-24 border-b border-neutral-800">
         <div className="container mx-auto px-6">
           <h1 className="text-5xl font-light mb-4 tracking-wide">Nos Créations</h1>
@@ -357,10 +371,15 @@ export function AllProjectsPage() {
         ) : selectedSubcategory === null ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {projects.map((project) => (
-              <div
+              <a
                 key={project.id}
-                onClick={() => handleProjectClick(project)}
-                className="group bg-black rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 hover:scale-[1.02]"
+                href={`/product/${project.id}`}
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  handleProjectClick(project);
+                }}
+                className="group block bg-black rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 hover:scale-[1.02]"
               >
                 {projectImages[project.id] && (
                   <div className="relative aspect-[4/5] overflow-hidden rounded-3xl">
@@ -376,7 +395,7 @@ export function AllProjectsPage() {
                     {project.titre_court || project.title}
                   </h3>
                 </div>
-              </div>
+              </a>
             ))}
 
             {projects.length === 0 && (
@@ -393,10 +412,15 @@ export function AllProjectsPage() {
               <div key={group.id}>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {group.projects.map((project) => (
-                    <div
+                    <a
                       key={project.id}
-                      onClick={() => handleProjectClick(project)}
-                      className="group bg-black rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 hover:scale-[1.02]"
+                      href={`/product/${project.id}`}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                        event.preventDefault();
+                        handleProjectClick(project);
+                      }}
+                      className="group block bg-black rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 hover:scale-[1.02]"
                     >
                       {projectImages[project.id] && (
                         <div className="relative aspect-[4/5] overflow-hidden rounded-3xl">
@@ -412,7 +436,7 @@ export function AllProjectsPage() {
                           {project.titre_court || project.title}
                         </h3>
                       </div>
-                    </div>
+                    </a>
                   ))}
                 </div>
               </div>

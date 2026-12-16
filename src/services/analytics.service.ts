@@ -59,8 +59,12 @@ interface LogActivityParams {
   metadata?: Record<string, any>;
 }
 
+function isPrerenderPass(): boolean {
+  return typeof window !== 'undefined' && window.__PRERENDER__ === true;
+}
+
 async function logBasicVisitor(): Promise<void> {
-  if (basicVisitorLogged) {
+  if (isPrerenderPass() || basicVisitorLogged) {
     return;
   }
 
@@ -98,6 +102,10 @@ async function logActivity({
   projectId,
   metadata,
 }: LogActivityParams): Promise<void> {
+  if (isPrerenderPass()) {
+    return;
+  }
+
   if (!hasAnalyticsConsent()) {
     await logBasicVisitor();
     return;
