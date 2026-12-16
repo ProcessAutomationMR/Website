@@ -1,11 +1,15 @@
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Filter, X, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { analyticsService } from '../services/analytics.service';
 import { incrementProjectRanking } from '../services/project.service';
 import { stripHtmlTags } from '../utils/html.utils';
 import { logger } from '../utils/logger.utils';
+import { DocumentMeta } from '../components/DocumentMeta';
+import { PageReady } from '../components/PageReady';
+import { NotFoundPage } from './NotFoundPage';
+import { CATEGORY_DESCRIPTIONS, categoryBySlug, subcategorySlugMap, toMetaDescription } from '../seo/site';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
@@ -43,13 +47,12 @@ interface Subcategory {
 }
 
 export function CategoryPage() {
-  const { category: categoryParam } = useParams<{ category: string }>();
+  const { category: categoryParam, subcategory: subcategorySlug } = useParams<{ category: string; subcategory?: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
-  const [availableSubcategories, setAvailableSubcategories] = useState<Subcategory[]>([]);
+  const [subcategoriesFetched, setSubcategoriesFetched] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
@@ -68,40 +71,36 @@ export function CategoryPage() {
   const filterPanelRef = useRef<HTMLDivElement>(null);
   const slideshowIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  const categoryMap: Record<string, string> = {
-    'menuiserie': 'Menuiserie',
-    'agencement': 'Agencement',
-    'agencement-magasins': 'Agencement de magasins',
-    'laquage': 'Laquage'
-  };
-
-  const categoryIdMap: Record<string, string> = {
-    'menuiserie': 'a8863264-327f-414d-86ed-586bca12fdc3',
-    'agencement': '51560d32-76d2-4215-94ac-e8da1f919f0b',
-    'agencement-magasins': '8d91be24-826b-4c9b-a2a3-46a90117d0ad',
-    'laquage': '9eb82e1c-d5af-4ab6-be98-f609aed51242'
-  };
-
   const categorySlug = (categoryParam || '').toLowerCase();
-  const actualCategory = categoryMap[categorySlug] || categoryParam;
-  const categoryId = categoryIdMap[categorySlug];
+  const category = categoryBySlug(categorySlug);
+  const actualCategory = category?.name || '';
+  const categoryId = category?.id;
+  const slugMap = subcategorySlugMap(subcategories);
+  const normalizedSubSlug = subcategorySlug?.toLowerCase();
+  const subcategoryMatch = normalizedSubSlug
+    ? subcategories.find((sub) => slugMap.get(sub.id) === normalizedSubSlug)
+    : undefined;
+  const effectiveSubcategoryId = subcategoryMatch?.id || (subcategorySlug ? '' : selectedSubcategoryId);
 
   useEffect(() => {
     const fromUrl = searchParams.get('subcategory');
-    if (fromUrl) {
-      setSelectedSubcategoryId(fromUrl);
-    } else {
-      setSelectedSubcategoryId('');
+    if (!subcategorySlug) {
+      if (fromUrl) {
+        setSelectedSubcategoryId(fromUrl);
+      } else {
+        setSelectedSubcategoryId('');
+      }
     }
 
     const needsCanonicalSlug = Boolean(
-      categoryParam && categoryParam !== categorySlug && categoryMap[categorySlug]
+      categoryParam && categoryParam !== categorySlug && category
     );
 
     if (needsCanonicalSlug) {
+      const suffix = subcategorySlug ? `/${subcategorySlug.toLowerCase()}` : '';
       const nextSearch = fromUrl ? '' : searchParams.toString();
       navigate(
-        { pathname: `/category/${categorySlug}`, search: nextSearch ? `?${nextSearch}` : '' },
+        { pathname: `/category/${categorySlug}${suffix}`, search: nextSearch ? `?${nextSearch}` : '' },
         { replace: true }
       );
     } else if (fromUrl) {
@@ -111,16 +110,6 @@ export function CategoryPage() {
     fetchProjects();
     fetchSubcategories();
   }, [actualCategory, categoryId]);
-
-  useEffect(() => {
-    applyFilters();
-  }, [projects, selectedStyle, selectedRoomType, selectedMaterial, selectedSubcategoryId]);
-
-  useEffect(() => {
-    const availableSubcategoryIds = new Set(projects.map(p => p.subcategory_id).filter(Boolean));
-    const filtered = subcategories.filter(sub => availableSubcategoryIds.has(sub.id));
-    setAvailableSubcategories(filtered);
-  }, [projects, subcategories]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -190,7 +179,12 @@ export function CategoryPage() {
   };
 
   const fetchSubcategories = async () => {
-    if (!categoryId) return;
+    setSubcategoriesFetched(false);
+    if (!categoryId) {
+      setSubcategories([]);
+      setSubcategoriesFetched(true);
+      return;
+    }
 
     const { data, error } = await supabase
       .from('subcategory')
@@ -201,26 +195,10 @@ export function CategoryPage() {
 
     if (!error && data) {
       setSubcategories(data);
+    } else {
+      setSubcategories([]);
     }
-  };
-
-  const applyFilters = () => {
-    let filtered = [...projects];
-
-    if (selectedSubcategoryId) {
-      filtered = filtered.filter(p => p.subcategory_id === selectedSubcategoryId);
-    }
-    if (selectedStyle) {
-      filtered = filtered.filter(p => p.style === selectedStyle);
-    }
-    if (selectedRoomType) {
-      filtered = filtered.filter(p => p.room_type === selectedRoomType);
-    }
-    if (selectedMaterial) {
-      filtered = filtered.filter(p => p.materials.includes(selectedMaterial));
-    }
-
-    setFilteredProjects(filtered);
+    setSubcategoriesFetched(true);
   };
 
   const clearFilters = () => {
@@ -264,7 +242,7 @@ export function CategoryPage() {
 
   const closeProjectDetail = () => {
     if (selectedProject) {
-      sessionStorage.setItem(`lastSubcategory_${categorySlug}`, selectedSubcategoryId);
+      sessionStorage.setItem(`lastSubcategory_${categorySlug}`, effectiveSubcategoryId);
       navigate(`/product/${selectedProject.id}`);
     }
   };
@@ -273,7 +251,7 @@ export function CategoryPage() {
     analyticsService.logButtonClick('Next image in carousel');
     if (currentImageIndex === projectImages.length - 1) {
       if (selectedProject) {
-        sessionStorage.setItem(`lastSubcategory_${categorySlug}`, selectedSubcategoryId);
+        sessionStorage.setItem(`lastSubcategory_${categorySlug}`, effectiveSubcategoryId);
         navigate(`/product/${selectedProject.id}`);
       }
     } else {
@@ -314,7 +292,7 @@ export function CategoryPage() {
       }
 
       setTimeout(() => {
-        sessionStorage.setItem(`lastSubcategory_${categorySlug}`, selectedSubcategoryId);
+        sessionStorage.setItem(`lastSubcategory_${categorySlug}`, effectiveSubcategoryId);
         navigate(`/product/${selectedProject.id}`);
       }, 500);
     }
@@ -348,6 +326,44 @@ export function CategoryPage() {
   const materials = [...new Set(projects.flatMap(p => p.materials))];
 
   const hasActiveFilters = selectedStyle || selectedMaterial;
+  const availableSubcategories = useMemo(() => {
+    const availableSubcategoryIds = new Set(projects.map(p => p.subcategory_id).filter(Boolean));
+    return subcategories.filter(sub => availableSubcategoryIds.has(sub.id));
+  }, [projects, subcategories]);
+  const filteredProjects = useMemo(() => {
+    let filtered = [...projects];
+    if (effectiveSubcategoryId) {
+      filtered = filtered.filter(p => p.subcategory_id === effectiveSubcategoryId);
+    }
+    if (selectedStyle) {
+      filtered = filtered.filter(p => p.style === selectedStyle);
+    }
+    if (selectedRoomType) {
+      filtered = filtered.filter(p => p.room_type === selectedRoomType);
+    }
+    if (selectedMaterial) {
+      filtered = filtered.filter(p => p.materials?.includes(selectedMaterial));
+    }
+    return filtered;
+  }, [projects, effectiveSubcategoryId, selectedStyle, selectedRoomType, selectedMaterial]);
+  const unknownSubcategory = Boolean(subcategorySlug) && subcategoriesFetched && !subcategoryMatch;
+  const contentReady = !loading && subcategoriesFetched && !unknownSubcategory && Boolean(categoryId);
+  const metaPath = subcategoryMatch
+    ? `/category/${categorySlug}/${slugMap.get(subcategoryMatch.id)}`
+    : `/category/${categorySlug}`;
+  const metaTitle = subcategoryMatch
+    ? `${subcategoryMatch.subcategory} | ${actualCategory} | GBM Menuiserie`
+    : `${actualCategory} sur mesure | GBM Menuiserie`;
+  const metaDescription = subcategoryMatch
+    ? toMetaDescription(
+        `Réalisations ${subcategoryMatch.subcategory} en ${actualCategory.toLowerCase()} sur mesure par GBM Menuiserie, de Bordeaux à Sarlat.`,
+        `${subcategoryMatch.subcategory} — ${actualCategory} sur mesure par GBM Menuiserie.`
+      )
+    : (CATEGORY_DESCRIPTIONS[categorySlug] || `Créations ${actualCategory} sur mesure par GBM Menuiserie.`);
+
+  if (!categoryId || unknownSubcategory) {
+    return <NotFoundPage />;
+  }
 
   const getCategoryDescription = () => {
     if (categorySlug === 'menuiserie') {
@@ -419,6 +435,8 @@ export function CategoryPage() {
 
   return (
     <div className="min-h-screen bg-black">
+      <DocumentMeta title={metaTitle} description={metaDescription} path={metaPath} />
+      <PageReady ready={contentReady} />
       <div className="bg-gradient-to-r from-neutral-900 to-neutral-800 text-white pt-44 pb-24 border-b border-neutral-800">
         <div className="container mx-auto px-6">
           <h1 className="text-5xl font-light mb-4 tracking-wide">{actualCategory}</h1>
@@ -434,40 +452,40 @@ export function CategoryPage() {
           <div className="flex items-center justify-center gap-4">
             {subcategories.length > 0 && (
               <div className="flex flex-wrap gap-8 justify-center">
-                <button
+                <Link
+                  to={`/category/${categorySlug}`}
                   onClick={() => {
                     analyticsService.logButtonClick('Subcategory filter: All');
-                    setSelectedSubcategoryId('');
                   }}
-                  className={`relative px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
-                    !selectedSubcategoryId
+                  className={`relative inline-block px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
+                    !effectiveSubcategoryId
                       ? 'text-white'
                       : 'text-neutral-500 hover:text-neutral-300'
                   }`}
                 >
                   Toutes
-                  {!selectedSubcategoryId && (
+                  {!effectiveSubcategoryId && (
                     <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-3/5 h-[1px] bg-gradient-to-r from-transparent via-white to-transparent" />
                   )}
-                </button>
+                </Link>
                 {availableSubcategories.map((sub) => (
-                  <button
+                  <Link
                     key={sub.id}
+                    to={`/category/${categorySlug}/${slugMap.get(sub.id)}`}
                     onClick={() => {
                       analyticsService.logButtonClick(`Subcategory filter: ${sub.subcategory}`);
-                      setSelectedSubcategoryId(sub.id);
                     }}
-                    className={`relative px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
-                      selectedSubcategoryId === sub.id
+                    className={`relative inline-block px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
+                      effectiveSubcategoryId === sub.id
                         ? 'text-white'
                         : 'text-neutral-500 hover:text-neutral-300'
                     }`}
                   >
                     {sub.subcategory}
-                    {selectedSubcategoryId === sub.id && (
+                    {effectiveSubcategoryId === sub.id && (
                       <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-3/5 h-[1px] bg-gradient-to-r from-transparent via-white to-transparent" />
                     )}
-                  </button>
+                  </Link>
                 ))}
               </div>
             )}
@@ -618,9 +636,14 @@ export function CategoryPage() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredProjects.map((project) => {
               return (
-                <div
+                <a
                   key={project.id}
-                  onClick={() => openProjectDetail(project)}
+                  href={`/product/${project.id}`}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                    event.preventDefault();
+                    openProjectDetail(project);
+                  }}
                   className="group bg-black rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 hover:scale-[1.02]"
                 >
                   <div className="relative aspect-[4/5] overflow-hidden rounded-3xl">
@@ -630,14 +653,12 @@ export function CategoryPage() {
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />
                   </div>
-                  {project.titre_court && (
-                    <div className="px-6 py-4">
-                      <h3 className="text-lg font-light tracking-widest uppercase text-[#D4AF37] text-center">
-                        {project.titre_court}
-                      </h3>
-                    </div>
-                  )}
-                </div>
+                  <div className="px-6 py-4">
+                    <h3 className="text-lg font-light tracking-widest uppercase text-[#D4AF37] text-center">
+                      {project.titre_court || project.title}
+                    </h3>
+                  </div>
+                </a>
               );
             })}
           </div>

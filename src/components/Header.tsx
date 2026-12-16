@@ -7,6 +7,7 @@ import { SearchModal } from './SearchModal';
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const [headerReady, setHeaderReady] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const location = useLocation();
   const isHomePage = location.pathname === '/';
@@ -21,6 +22,7 @@ export function Header() {
   useEffect(() => {
     if (!isHomePage) {
       setIsVisible(true);
+      setHeaderReady(true);
       return;
     }
 
@@ -30,6 +32,7 @@ export function Header() {
 
     handleScroll();
     window.addEventListener('scroll', handleScroll);
+    setHeaderReady(true);
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isHomePage]);
 
@@ -46,7 +49,9 @@ export function Header() {
 
   return (
     <>
-      <header className={`bg-black border-b border-neutral-800 fixed top-0 left-0 right-0 z-50 transition-transform duration-300 ${
+      <header
+        data-header-ready={headerReady ? 'true' : 'false'}
+        className={`bg-black border-b border-neutral-800 fixed top-0 left-0 right-0 z-50 transition-transform duration-300 ${
         isVisible ? 'translate-y-0' : '-translate-y-full'
       }`}>
         <div className="relative h-20 px-4 sm:px-6 lg:px-8">

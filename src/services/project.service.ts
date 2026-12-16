@@ -151,6 +151,10 @@ export async function fetchWoodTypesAndFinishes(): Promise<{
 }
 
 export async function incrementProjectRanking(projectId: string): Promise<void> {
+  if (typeof window !== 'undefined' && window.__PRERENDER__) {
+    return;
+  }
+
   if (!projectId || typeof projectId !== 'string') {
     logger.error('Invalid project ID');
     return;

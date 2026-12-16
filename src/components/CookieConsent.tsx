@@ -5,12 +5,14 @@ import { Link } from 'react-router-dom';
 export function CookieConsent() {
   const [isVisible, setIsVisible] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     const consent = localStorage.getItem('cookieConsent');
     if (!consent) {
       setIsVisible(true);
     }
+    setChecked(true);
   }, []);
 
   const handleAcceptAll = () => {
@@ -42,9 +44,12 @@ export function CookieConsent() {
     setIsVisible(false);
   };
 
-  if (!isVisible) return null;
+  if (!checked) return null;
 
   return (
+    <>
+      <div data-consent-ready="true" hidden />
+      {isVisible && (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end md:items-center justify-center p-4">
       <div className="bg-neutral-900 border border-neutral-800 rounded-lg shadow-2xl max-w-2xl w-full animate-slide-up">
         <div className="p-6 md:p-8">
@@ -129,5 +134,7 @@ export function CookieConsent() {
         </div>
       </div>
     </div>
+      )}
+    </>
   );
 }
