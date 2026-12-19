@@ -23,7 +23,7 @@ export function MentionsLegalesPage() {
             <section className="mb-12">
               <h2 className="text-2xl font-light text-white mb-6">Editeur</h2>
               <div className="text-neutral-300 font-light leading-relaxed space-y-2">
-                <p><strong className="text-white">GBM MENUISERIE</strong> - 10 VOIE DE LA PEYRE 24240 Sigoulès</p>
+                <p><strong className="text-white">GBM MENUISERIE</strong> - 10 voie de la Peyre, 24240 Sigoulès</p>
                 <p>SARL société à responsabilité limitée au capital social de 50 000,00 €</p>
                 <p>SIREN 828217703</p>
                 <p>Téléphone : 06 31 05 04 85 – Mail : gbmmenuiserie@outlook.fr</p>
@@ -48,7 +48,7 @@ export function MentionsLegalesPage() {
             <section className="mb-12">
               <h2 className="text-2xl font-light text-white mb-6">Conception et création</h2>
               <div className="text-neutral-300 font-light leading-relaxed space-y-2">
-                <p><strong className="text-white">GBM Menuiserie</strong> 10 voie de la Peyre 24240 Sigoulès</p>
+                <p><strong className="text-white">GBM Menuiserie</strong> 10 voie de la Peyre, 24240 Sigoulès</p>
                  <p>Téléphone : 06 31 05 04 85 – Mail : gbmmenuiserie@outlook.fr</p>
               </div>
             </section>

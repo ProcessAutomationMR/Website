@@ -4,6 +4,7 @@ import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
 import { CookieConsent } from './components/CookieConsent';
 import { SeoManager } from './components/SeoManager';
+import { LocalBusinessJsonLd } from './components/LocalBusinessJsonLd';
 import { Home } from './pages/Home';
 import { CategoryPage } from './pages/CategoryPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -22,6 +23,7 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <LocalBusinessJsonLd />
       <SeoManager />
       <div className="min-h-screen flex flex-col">
         <Header />
