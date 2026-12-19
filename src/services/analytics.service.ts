@@ -47,7 +47,7 @@ function getCurrentPageName(): string {
     const category = path.split('/')[2];
     return `Category: ${category}`;
   }
-  if (path.startsWith('/product/')) return 'Product Detail Page';
+  if (path.startsWith('/product/') || path.startsWith('/realisations/')) return 'Product Detail Page';
   return path;
 }
 

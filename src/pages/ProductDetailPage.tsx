@@ -9,7 +9,7 @@ import DOMPurify from 'dompurify';
 import { DocumentMeta } from '../components/DocumentMeta';
 import { PageReady } from '../components/PageReady';
 import { NotFoundPage } from './NotFoundPage';
-import { categoryById, toMetaDescription } from '../seo/site';
+import { categoryById, projectIdBySlug, projectPath, projectSlugMap, toMetaDescription } from '../seo/site';
 import { stripHtmlTags } from '../utils/html.utils';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -41,9 +41,10 @@ interface ImageWithOrientation {
 }
 
 export function ProductDetailPage() {
-  const { projectId } = useParams<{ projectId: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [project, setProject] = useState<Project | null>(null);
+  const [slugMap, setSlugMap] = useState<Map<string, string>>(new Map());
   const [mainImage, setMainImage] = useState<string>('');
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [allImages, setAllImages] = useState<string[]>([]);
@@ -52,53 +53,74 @@ export function ProductDetailPage() {
   const [showCarousel, setShowCarousel] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showDescriptionModal, setShowDescriptionModal] = useState(false);
-  const [previousProject, setPreviousProject] = useState<{ id: string; titre_court: string } | null>(null);
-  const [nextProject, setNextProject] = useState<{ id: string; titre_court: string } | null>(null);
+  const [previousProject, setPreviousProject] = useState<{ id: string; titre_court: string; title?: string } | null>(null);
+  const [nextProject, setNextProject] = useState<{ id: string; titre_court: string; title?: string } | null>(null);
 
   const slideshowIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const allImagesRef = useRef<string[]>([]);
   const slideshowActiveRef = useRef(false);
 
   useEffect(() => {
-    if (projectId) {
-      fetchProject();
-      incrementProjectRanking(projectId);
-
-      const viewedProjectsStr = sessionStorage.getItem('viewed_projects');
-      const viewedProjects = viewedProjectsStr ? JSON.parse(viewedProjectsStr) : [];
-
-      if (!viewedProjects.includes(projectId)) {
-        viewedProjects.push(projectId);
-        sessionStorage.setItem('viewed_projects', JSON.stringify(viewedProjects));
-
-        const totalViews = viewedProjects.length;
-        const shownThresholdsStr = sessionStorage.getItem('modal_shown_thresholds');
-        const shownThresholds = shownThresholdsStr ? JSON.parse(shownThresholdsStr) : [];
-
-        const thresholds = [20, 40, 60, 80];
-        const currentThreshold = thresholds.find(t => t === totalViews);
-
-        if (currentThreshold && !shownThresholds.includes(currentThreshold)) {
-          setTimeout(() => setShowDescriptionModal(true), 1000);
-          shownThresholds.push(currentThreshold);
-          sessionStorage.setItem('modal_shown_thresholds', JSON.stringify(shownThresholds));
-        }
-      }
+    if (slug) {
+      void fetchProject();
     }
-  }, [projectId]);
+  }, [slug]);
 
   const fetchProject = async () => {
     setLoading(true);
+    const { data: catalog, error: catalogError } = await supabase
+      .from('projects')
+      .select('id, title');
+
+    if (catalogError || !catalog) {
+      setProject(null);
+      setLoading(false);
+      return;
+    }
+
+    const nextSlugMap = projectSlugMap(catalog);
+    setSlugMap(nextSlugMap);
+    const resolvedId = projectIdBySlug(slug, nextSlugMap);
+
+    if (!resolvedId) {
+      setProject(null);
+      setLoading(false);
+      return;
+    }
+
+    incrementProjectRanking(resolvedId);
+
+    const viewedProjectsStr = sessionStorage.getItem('viewed_projects');
+    const viewedProjects = viewedProjectsStr ? JSON.parse(viewedProjectsStr) : [];
+
+    if (!viewedProjects.includes(resolvedId)) {
+      viewedProjects.push(resolvedId);
+      sessionStorage.setItem('viewed_projects', JSON.stringify(viewedProjects));
+
+      const totalViews = viewedProjects.length;
+      const shownThresholdsStr = sessionStorage.getItem('modal_shown_thresholds');
+      const shownThresholds = shownThresholdsStr ? JSON.parse(shownThresholdsStr) : [];
+
+      const thresholds = [20, 40, 60, 80];
+      const currentThreshold = thresholds.find(t => t === totalViews);
+
+      if (currentThreshold && !shownThresholds.includes(currentThreshold)) {
+        setTimeout(() => setShowDescriptionModal(true), 1000);
+        shownThresholds.push(currentThreshold);
+        sessionStorage.setItem('modal_shown_thresholds', JSON.stringify(shownThresholds));
+      }
+    }
+
     const { data, error } = await supabase
       .from('projects')
       .select('*')
-      .eq('id', projectId)
+      .eq('id', resolvedId)
       .maybeSingle();
 
     if (!error && data) {
       setProject(data);
       await fetchFirstImage(data);
-      await fetchAdjacentProjects(data.category_id);
+      await fetchAdjacentProjects(data.category_id, resolvedId);
 
       analyticsService.logPageView(`Product Detail: ${data.title}`);
       analyticsService.logProjectView(data.id, data.title);
@@ -106,15 +128,15 @@ export function ProductDetailPage() {
     setLoading(false);
   };
 
-  const fetchAdjacentProjects = async (categoryId: string) => {
+  const fetchAdjacentProjects = async (categoryId: string, currentId: string) => {
     const { data: projects, error } = await supabase
       .from('projects')
-      .select('id, titre_court')
+      .select('id, titre_court, title')
       .eq('category_id', categoryId)
       .order('created_at', { ascending: true });
 
     if (!error && projects) {
-      const currentIndex = projects.findIndex(p => p.id === projectId);
+      const currentIndex = projects.findIndex(p => p.id === currentId);
       if (currentIndex !== -1) {
         if (currentIndex > 0) {
           setPreviousProject(projects[currentIndex - 1]);
@@ -307,7 +329,8 @@ export function ProductDetailPage() {
       <DocumentMeta
         title={`${project.title} | GBM Menuiserie`}
         description={description}
-        path={`/product/${project.id}`}
+        path={projectPath(slugMap.get(project.id) || slug || project.id)}
+        type="article"
         image={mainImage ? getStorageUrl(mainImage) : undefined}
       />
       <PageReady />
@@ -458,7 +481,7 @@ export function ProductDetailPage() {
             <div className="flex items-center justify-between px-6">
               {previousProject ? (
                 <Link
-                  to={`/product/${previousProject.id}`}
+                  to={projectPath(slugMap.get(previousProject.id) || previousProject.id)}
                   onClick={() => {
                     analyticsService.logNavigation(`Previous project: ${previousProject.titre_court}`, project?.title);
                   }}
@@ -476,7 +499,7 @@ export function ProductDetailPage() {
 
               {nextProject ? (
                 <Link
-                  to={`/product/${nextProject.id}`}
+                  to={projectPath(slugMap.get(nextProject.id) || nextProject.id)}
                   onClick={() => {
                     analyticsService.logNavigation(`Next project: ${nextProject.titre_court}`, project?.title);
                   }}

@@ -72,7 +72,7 @@ export function Header() {
             >
               <img
                 src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/Photos/Homepage/Logo.png`}
-                alt="Logo"
+                alt="GBM Menuiserie"
                 className="h-12 w-auto object-contain brightness-0 invert"
                 style={{ filter: 'brightness(0) invert(1)' }}
               />
