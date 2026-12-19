@@ -371,6 +371,18 @@ async function verifyStatic(origin, sampleProject) {
     'property="og:title"',
     'name="twitter:card"',
   ]);
+  await assertResponse(origin, '/category/menuiserie', 200, [
+    'Menuiserie sur mesure | GBM Menuiserie',
+    'Chez GBM MENUISERIE, la menuiserie traditionnelle',
+  ]);
+  await assertResponse(origin, '/category/agencement', 200, [
+    'Agencement sur mesure | GBM Menuiserie',
+    "Un bon agencement d'intérieur",
+  ]);
+  await assertResponse(origin, '/category/agencement-magasins', 200, [
+    'Agencement de magasins sur mesure | GBM Menuiserie',
+    "Vous êtes propriétaire d'un magasin ou d'un restaurant",
+  ]);
   await assertResponse(origin, '/category/Laquage', 404, ['Page introuvable']);
   await assertResponse(origin, '/projects', 200, [
     'Nos créations | GBM Menuiserie',
@@ -492,11 +504,18 @@ async function verifyBrowser(browser, origin) {
     await route.abort();
   });
   await page.goto(`${origin}/contact`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForSelector('form', { timeout: 30000 });
+  await page.waitForFunction(() => {
+    const root = document.getElementById('root');
+    return Boolean(root && !document.getElementById('root-live') && root.querySelector('h1') && root.querySelector('form'));
+  }, { timeout: 30000 });
   await page.fill('input[name="firstName"]', 'Ada');
   await page.fill('input[name="lastName"]', 'Lovelace');
   await page.fill('input[name="email"]', 'ada@example.com');
   await page.fill('textarea[name="message"]', 'Message de vérification, ne pas traiter.');
+  await page.waitForFunction(() => {
+    const submit = document.querySelector('button[type="submit"]');
+    return Boolean(submit && !submit.disabled);
+  }, { timeout: 10000 });
   await page.click('button[type="submit"]');
   const deadline = Date.now() + 15000;
   while (!contact && Date.now() < deadline) {
@@ -532,6 +551,9 @@ async function main() {
   }
 
   const shellHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  if (shellHtml.includes('data-page-ready="true"')) {
+    throw new Error('dist/index.html is already prerendered. Run vite build first.');
+  }
   const { routes, projects, slugMap } = await collectRoutes();
   console.log(`prerendering ${routes.length} routes`);
 

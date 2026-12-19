@@ -401,9 +401,9 @@ export function AllProjectsPage() {
                   </div>
                 )}
                 <div className="px-6 py-4">
-                  <h3 className="text-lg font-light tracking-widest uppercase text-[#D4AF37] text-center">
+                  <h2 className="text-lg font-light tracking-widest uppercase text-[#D4AF37] text-center">
                     {project.titre_court || project.title}
-                  </h3>
+                  </h2>
                 </div>
               </Link>
             ))}
@@ -445,9 +445,9 @@ export function AllProjectsPage() {
                         </div>
                       )}
                       <div className="px-6 py-4">
-                        <h3 className="text-lg font-light tracking-widest uppercase text-[#D4AF37] text-center">
+                        <h2 className="text-lg font-light tracking-widest uppercase text-[#D4AF37] text-center">
                           {project.titre_court || project.title}
-                        </h3>
+                        </h2>
                       </div>
                     </Link>
                   ))}

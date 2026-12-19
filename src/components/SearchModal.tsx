@@ -228,11 +228,11 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
               <div className="w-8 h-8 border-4 border-neutral-700 border-t-white rounded-full animate-spin"></div>
             </div>
           ) : searchQuery.trim().length < 2 ? (
-            <div className="text-center py-12 text-neutral-500">
+            <div className="text-center py-12 text-neutral-400">
               Tapez au moins 2 caractères pour rechercher
             </div>
           ) : results.length === 0 ? (
-            <div className="text-center py-12 text-neutral-500">
+            <div className="text-center py-12 text-neutral-400">
               Aucun résultat trouvé pour "{searchQuery}"
             </div>
           ) : (

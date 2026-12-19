@@ -73,6 +73,8 @@ export function Header() {
               <img
                 src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/Photos/Homepage/Logo.png`}
                 alt="GBM Menuiserie"
+                width={96}
+                height={48}
                 className="h-12 w-auto object-contain brightness-0 invert"
                 style={{ filter: 'brightness(0) invert(1)' }}
               />
@@ -147,7 +149,7 @@ export function Header() {
               </Link>
 
               <div className="pt-4 pb-2">
-                <h3 className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
                   Nos Créations par Catégories
                 </h3>
               </div>
