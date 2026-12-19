@@ -200,6 +200,13 @@ async function renderRoute(context, origin, port, route) {
       }, { timeout: 30000 });
     }
 
+    if (route.startsWith('/product')) {
+      await page.waitForFunction(() => {
+        const image = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+        return image.includes('/storage/v1/object/public/Photos/') || image.endsWith('/logo.png');
+      }, { timeout: 30000 });
+    }
+
     const html = normalizeHtml(await page.content(), port);
     if (!html.includes('data-page-ready="true"')) {
       throw new Error('rendered HTML has no page-ready marker');
@@ -209,6 +216,15 @@ async function renderRoute(context, origin, port, route) {
     }
     if (!html.includes(expectedCanonical)) {
       throw new Error(`rendered HTML missing canonical ${expectedCanonical}`);
+    }
+    if (!html.includes('application/ld+json') || !html.includes('HomeAndConstructionBusiness')) {
+      throw new Error('rendered HTML missing LocalBusiness JSON-LD');
+    }
+    if (!html.includes('property="og:title"') || !html.includes('name="twitter:card"')) {
+      throw new Error('rendered HTML missing Open Graph or Twitter tags');
+    }
+    if (!html.includes(`property="og:url" content="${expectedCanonical}"`) && !html.includes(`property="og:url" content="${expectedCanonical.replace(/&/g, '&amp;')}"`)) {
+      throw new Error(`rendered HTML missing og:url ${expectedCanonical}`);
     }
     writeRoute(route, html);
     console.log(`prerendered ${route} (${Math.round((Date.now() - started) / 1000)}s)`);
@@ -269,31 +285,42 @@ async function verifyStatic(origin, sampleProject) {
     'Menuisier fabriquant sur mesure',
     'https://www.gbmmenuiserie.com/',
     'href="/category/laquage"',
+    'HomeAndConstructionBusiness',
+    'property="og:title"',
+    'name="twitter:card"',
+    '10 voie de la Peyre, 24240 Sigoulès',
   ]);
   await assertResponse(origin, '/category/laquage', 200, [
     '<html lang="fr"',
     'Laquage sur mesure | GBM Menuiserie',
     '>Laquage<',
-    'https://www.gbmmenuiserie.com/category/laquage',
+    'https://www.gbmmenuiserie.com/category/laquage/',
     'Le laquage professionnel',
+    'HomeAndConstructionBusiness',
+    'property="og:title"',
+    'name="twitter:card"',
   ]);
   await assertResponse(origin, '/category/Laquage', 404, ['Page introuvable']);
   await assertResponse(origin, '/projects', 200, [
     'Nos créations | GBM Menuiserie',
     'Nos Créations',
-    'https://www.gbmmenuiserie.com/projects',
+    'https://www.gbmmenuiserie.com/projects/',
     'href="/product/',
   ]);
   await assertResponse(origin, `/product/${sampleProject.id}`, 200, [
     `${sampleProject.title} | GBM Menuiserie`,
     sampleProject.title,
-    'https://www.gbmmenuiserie.com/product/',
+    `https://www.gbmmenuiserie.com/product/${sampleProject.id}/`,
     '<img',
     'alt="',
+    'property="og:image"',
   ]);
   await assertResponse(origin, '/menuisier-bordeaux', 200, [
     'Menuisier à Bordeaux | GBM Menuiserie',
     'Menuisier à Bordeaux',
+  ]);
+  await assertResponse(origin, '/politique-confidentialite', 200, [
+    '10 voie de la Peyre, 24240 Sigoulès',
   ]);
   const missing = await assertResponse(origin, '/cette-page-n-existe-pas', 404, [
     'Page introuvable',
@@ -302,10 +329,18 @@ async function verifyStatic(origin, sampleProject) {
   if (missing.includes('<div id="root"></div>')) {
     throw new Error('unknown URL fell back to an empty SPA shell');
   }
-  await assertResponse(origin, '/sitemap.xml', 200, [
-    'https://www.gbmmenuiserie.com/category/laquage',
-    `https://www.gbmmenuiserie.com/product/${sampleProject.id}`,
+  const sitemap = await assertResponse(origin, '/sitemap.xml', 200, [
+    'https://www.gbmmenuiserie.com/category/laquage/',
+    `https://www.gbmmenuiserie.com/product/${sampleProject.id}/`,
+    'https://www.gbmmenuiserie.com/projects/',
   ]);
+  if (sitemap.includes('https://www.gbmmenuiserie.com/projects</loc>') || sitemap.includes('https://www.gbmmenuiserie.com/category/laquage</loc>')) {
+    throw new Error('sitemap still lists non-root URLs without a trailing slash');
+  }
+  const privacy = await fetch(`${origin}/politique-confidentialite`).then((response) => response.text());
+  if (privacy.includes('ZAE') || privacy.includes('ROC DE LA PEYRE')) {
+    throw new Error('privacy policy still contains the old ZAE address');
+  }
   await assertResponse(origin, '/robots.txt', 200, [
     'Sitemap: https://www.gbmmenuiserie.com/sitemap.xml',
   ]);

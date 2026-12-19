@@ -28,7 +28,7 @@ export function Footer() {
             <div className="space-y-3">
               <div className="flex items-start space-x-3">
                 <MapPin size={18} className="text-neutral-400 mt-1 flex-shrink-0" />
-                <span className="text-sm text-neutral-400">10 voie de la Peyre, 24240 Sigoulès </span>
+                <span className="text-sm text-neutral-400">10 voie de la Peyre, 24240 Sigoulès</span>
               </div>
               <div className="flex items-start space-x-3">
                 <Phone size={18} className="text-neutral-400 mt-1 flex-shrink-0" />

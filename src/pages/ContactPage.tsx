@@ -163,7 +163,7 @@ export function ContactPage() {
                   <MapPin size={24} className="text-white flex-shrink-0 mt-1" />
                   <div>
                     <h3 className="font-medium text-white mb-1">Adresse</h3>
-                    <p className="text-neutral-300 font-light">10 voie de la Peyre 24240 Sigoulès</p>
+                    <p className="text-neutral-300 font-light">10 voie de la Peyre, 24240 Sigoulès</p>
                   </div>
                 </div>
 

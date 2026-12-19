@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { analyticsService } from '../services/analytics.service';
 import { incrementProjectRanking } from '../services/project.service';
@@ -84,7 +84,6 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
-  const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -188,10 +187,9 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
     setThumbnails(thumbnailMap);
   };
 
-  const handleResultClick = async (result: SearchResult) => {
+  const handleResultClick = (result: SearchResult) => {
     analyticsService.logButtonClick(`Search result clicked: ${result.title}`);
-    await incrementProjectRanking(result.id);
-    navigate(`/product/${result.id}`);
+    void incrementProjectRanking(result.id);
     onClose();
   };
 
@@ -236,8 +234,9 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
           ) : (
             <div className="p-4 space-y-2">
               {results.map((result) => (
-                <button
+                <Link
                   key={result.id}
+                  to={`/product/${result.id}`}
                   onClick={() => handleResultClick(result)}
                   className="w-full flex items-center gap-4 p-4 hover:bg-neutral-800 rounded-lg transition-colors text-left group"
                 >
@@ -258,7 +257,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       {highlightText(stripHtmlTags(result.description), searchQuery)}
                     </p>
                   </div>
-                </button>
+                </Link>
               ))}
             </div>
           )}

@@ -1,5 +1,29 @@
 export const SITE_ORIGIN = 'https://www.gbmmenuiserie.com';
 
+export const SITE_NAME = 'GBM Menuiserie';
+
+export const BUSINESS_ADDRESS = '10 voie de la Peyre, 24240 Sigoulès';
+
+export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/logo.png`;
+
+export const LOCAL_BUSINESS_JSONLD = {
+  '@context': 'https://schema.org',
+  '@type': 'HomeAndConstructionBusiness',
+  name: 'GBM MENUISERIE',
+  url: 'https://www.gbmmenuiserie.com/',
+  telephone: '+33631050485',
+  email: 'gbmmenuiserie@outlook.fr',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: '10 voie de la Peyre',
+    postalCode: '24240',
+    addressLocality: 'Sigoulès',
+    addressCountry: 'FR',
+  },
+  areaServed: ['Bergerac', 'Sarlat-la-Canéda', 'Bordeaux', 'Arcachon', 'Cap Ferret'],
+  sameAs: ['https://www.facebook.com/people/SARL-GBM-Menuiserie/100064392150025/'],
+} as const;
+
 export const CATEGORIES = [
   { id: 'a8863264-327f-414d-86ed-586bca12fdc3', name: 'Menuiserie', slug: 'menuiserie' },
   { id: '51560d32-76d2-4215-94ac-e8da1f919f0b', name: 'Agencement', slug: 'agencement' },
@@ -20,10 +44,24 @@ export function categoryById(id: string | undefined) {
   return CATEGORIES.find((category) => category.id === id);
 }
 
+export function normalizePath(path: string): string {
+  if (!path || path === '/') return '/';
+  const withoutQuery = path.split('?')[0].split('#')[0];
+  const withSlash = withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`;
+  const trimmed = withSlash.replace(/\/+$/, '');
+  return trimmed || '/';
+}
+
 export function canonicalUrl(path: string): string {
-  if (!path || path === '/') return `${SITE_ORIGIN}/`;
-  const withSlash = path.startsWith('/') ? path : `/${path}`;
-  return `${SITE_ORIGIN}${withSlash.replace(/\/+$/, '')}`;
+  const normalized = normalizePath(path);
+  if (normalized === '/') return `${SITE_ORIGIN}/`;
+  return `${SITE_ORIGIN}${normalized}/`;
+}
+
+export function absoluteUrl(pathOrUrl: string): string {
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  if (pathOrUrl.startsWith('/')) return `${SITE_ORIGIN}${pathOrUrl}`;
+  return `${SITE_ORIGIN}/${pathOrUrl}`;
 }
 
 export function slugify(value: string): string {

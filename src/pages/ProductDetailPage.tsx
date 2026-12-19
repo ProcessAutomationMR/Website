@@ -308,6 +308,7 @@ export function ProductDetailPage() {
         title={`${project.title} | GBM Menuiserie`}
         description={description}
         path={`/product/${project.id}`}
+        image={mainImage ? getStorageUrl(mainImage) : undefined}
       />
       <PageReady />
       <div className="bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-900 text-white relative overflow-hidden border-b border-neutral-800">

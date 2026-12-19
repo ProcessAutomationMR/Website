@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { CategorySubcategorySelector } from '../components/CategorySubcategorySelector';
@@ -371,9 +371,9 @@ export function AllProjectsPage() {
         ) : selectedSubcategory === null ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {projects.map((project) => (
-              <a
+              <Link
                 key={project.id}
-                href={`/product/${project.id}`}
+                to={`/product/${project.id}`}
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                   event.preventDefault();
@@ -395,7 +395,7 @@ export function AllProjectsPage() {
                     {project.titre_court || project.title}
                   </h3>
                 </div>
-              </a>
+              </Link>
             ))}
 
             {projects.length === 0 && (
@@ -412,9 +412,9 @@ export function AllProjectsPage() {
               <div key={group.id}>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {group.projects.map((project) => (
-                    <a
+                    <Link
                       key={project.id}
-                      href={`/product/${project.id}`}
+                      to={`/product/${project.id}`}
                       onClick={(event) => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                         event.preventDefault();
@@ -436,7 +436,7 @@ export function AllProjectsPage() {
                           {project.titre_court || project.title}
                         </h3>
                       </div>
-                    </a>
+                    </Link>
                   ))}
                 </div>
               </div>

@@ -54,13 +54,13 @@ export function PolitiqueConfidentialitePage() {
                 Les informations d’identification et de contact du Responsable du traitement sont les suivantes :
               </p>
               <p className="mb-4">
-                La société <strong className="text-white">GBM MENUISERIE</strong>, SARL (société à responsabilité limitée), immatriculée au RCS de Bergerac sous le numéro B 828 217 703, dont le siège social est situé 10 VOIE DE LA PEYRE 24240 Sigoulès, et dont le représentant légal est GRASSIOT Benjamin agissant en qualité de responsable.
+                La société <strong className="text-white">GBM MENUISERIE</strong>, SARL (société à responsabilité limitée), immatriculée au RCS de Bergerac sous le numéro B 828 217 703, dont le siège social est situé 10 voie de la Peyre, 24240 Sigoulès, et dont le représentant légal est GRASSIOT Benjamin agissant en qualité de responsable.
               </p>
               <p className="mb-2">
                 Toute demande relative aux données personnelles doit être envoyée par courrier à l’adresse suivante :
               </p>
               <p className="mb-2">
-                10 VOIE DE LA PEYRE 24240 Sigoulès
+                10 voie de la Peyre, 24240 Sigoulès
               </p>
               <p>
                 Ou par email à l’adresse <a href="mailto:gbmmenuiserie@outlook.fr" className="text-white underline hover:text-neutral-300 transition-colors">gbmmenuiserie@outlook.fr</a>
@@ -271,7 +271,7 @@ export function PolitiqueConfidentialitePage() {
               <p className="mb-4">
                 Conformément au Règlement (UE) 2016/679 du Parlement européen et du Conseil du 27 avril 2016 relatif à la protection des personnes physiques à l’égard du traitement des données à caractère personnel et à la libre circulation de ces données, ainsi qu’à la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés, vous disposez des droits suivants, exerçables à tout moment en contactant la société GBM MENUISERIE à l’adresse email suivante <a href="mailto:gbmmenuiserie@outlook.fr" className="text-white underline hover:text-neutral-300 transition-colors">gbmmenuiserie@outlook.fr</a>, via le formulaire de contact, ou par courrier à :
               </p>
-              <p className="mb-6">10 ZAE ROC DE LA PEYRE 24240 Sigoulès</p>
+              <p className="mb-6">10 voie de la Peyre, 24240 Sigoulès</p>
               <ul className="list-disc list-inside space-y-2 ml-4 mb-4">
                 <li>Droit d’accès à vos données personnelles ;</li>
                 <li>Droit de rectification et d’obtenir la correction des données inexactes ou incomplètes ;</li>
