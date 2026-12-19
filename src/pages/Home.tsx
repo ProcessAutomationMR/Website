@@ -26,6 +26,7 @@ export function Home() {
           loop
           muted
           playsInline
+          poster="/images/homepage/hero-poster.webp"
           className="absolute inset-0 w-full h-full object-cover"
         >
           <source src={getStorageUrl('Homepage/hero-video.mp4')} type="video/mp4" />
@@ -41,12 +42,14 @@ export function Home() {
         <div className="relative z-10 flex flex-col items-center justify-center text-center px-4 sm:px-6 lg:px-8">
           <img
             src={getStorageUrl('Homepage/Logo.png')}
-            alt="Logo"
+            alt="GBM Menuiserie"
+            width={320}
+            height={160}
             className="h-32 md:h-40 w-auto object-contain mb-8 animate-subtle-glow"
           />
 
-          <h1 className="text-2xl md:text-3xl font-medium text-white mb-6 tracking-wide">
-            Menuisier fabriquant sur mesure
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-medium text-white mb-6 tracking-wide max-w-4xl">
+            Menuisier fabricant sur mesure à Sigoulès, Bergerac et Bordeaux
           </h1>
 
           <p className="text-lg md:text-xl text-white/90 mb-12 max-w-3xl leading-relaxed px-4">
@@ -158,6 +161,35 @@ export function Home() {
         </div>
       </section>
 
+      <section className="pt-8 pb-12 bg-black">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <h2 className="text-4xl text-white mb-4">Zones d'intervention</h2>
+            <p className="text-lg text-neutral-300 max-w-2xl mx-auto">
+              Depuis notre atelier de Sigoulès, nous intervenons en Dordogne, en Gironde et sur le Bassin d'Arcachon.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            {[
+              { to: '/menuisier-bordeaux/', label: 'Bordeaux' },
+              { to: '/menuisier-sarlat/', label: 'Sarlat' },
+              { to: '/menuisier-arcachon/', label: 'Arcachon' },
+              { to: '/menuisier-cap-ferret/', label: 'Cap Ferret' },
+              { to: '/menuisier-bergerac/', label: 'Bergerac' },
+            ].map((city) => (
+              <Link
+                key={city.to}
+                to={city.to}
+                onClick={() => analyticsService.logNavigation(`Homepage: ${city.label}`, 'Homepage zones section')}
+                className="border border-neutral-800 bg-neutral-900 px-4 py-6 text-center text-white hover:border-neutral-600 hover:bg-neutral-800 transition-colors"
+              >
+                {city.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="pt-48 pb-12 bg-black">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
@@ -172,30 +204,42 @@ export function Home() {
               {
                 to: "/category/menuiserie",
                 label: "Menuiserie category",
-                image: "Homepage/Menuiserie.jpg",
+                image: "/images/homepage/Menuiserie.webp",
+                alt: "Menuiserie bois massif : portes, fenêtres et volets sur mesure",
                 title: "Menuiserie",
                 description: "Portes, fenêtres et volets en bois massif haut de gamme",
+                width: 1400,
+                height: 1867,
               },
               {
                 to: "/category/agencement",
                 label: "Agencement category",
-                image: "Homepage/Agencement.jpg",
+                image: "/images/homepage/Agencement.webp",
+                alt: "Agencement intérieur sur mesure : cuisine, dressing et bibliothèque",
                 title: "Agencement",
                 description: "Cuisines, dressings, bibliothèques et agencements professionnels sur mesure",
+                width: 2048,
+                height: 1536,
               },
               {
                 to: "/category/agencement-magasins",
                 label: "Agencement de magasins category",
-                image: "Homepage/Agencement de magasin.jpg",
+                image: "/images/homepage/Agencement-de-magasin.webp",
+                alt: "Agencement de magasin et mobilier professionnel sur mesure",
                 title: "Agencement de magasins",
                 description: "Bars, restaurants, commerces et bureaux — agencements professionnels sur mesure",
+                width: 1440,
+                height: 1439,
               },
               {
                 to: "/category/laquage",
                 label: "Laquage category",
-                image: "Homepage/Laquage.jpg",
+                image: "/images/homepage/Laquage.webp",
+                alt: "Laquage professionnel de menuiseries et meubles sur mesure",
                 title: "Laquage",
                 description: "Finitions laquées sur mesure pour tous vos projets",
+                width: 1400,
+                height: 1867,
               },
             ].map((item) => (
               <Link
@@ -205,10 +249,15 @@ export function Home() {
                 className="group relative overflow-hidden rounded-lg"
                 style={{ minHeight: '360px' }}
               >
-                <div
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
-                  style={{ backgroundImage: `url(${getStorageUrl(item.image)})` }}
-                >
+                <div className="absolute inset-0 overflow-hidden">
+                  <img
+                    src={item.image}
+                    alt={item.alt}
+                    loading="lazy"
+                    width={item.width}
+                    height={item.height}
+                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  />
                   <div className="absolute inset-0 bg-black/40 group-hover:bg-black/50 transition-colors duration-300" />
                 </div>
                 <div className="relative h-full flex flex-col justify-end p-8" style={{ minHeight: '360px' }}>
@@ -247,11 +296,13 @@ export function Home() {
       </section>
 
       <section className="relative pt-48 pb-48 overflow-hidden min-h-[600px]">
-        <div
-          className="absolute top-48 left-0 right-0 bottom-48 bg-contain bg-center bg-no-repeat"
-          style={{
-            backgroundImage: `url(${getStorageUrl('Homepage/passion.jpg')})`,
-          }}
+        <img
+          src="/images/homepage/passion.webp"
+          alt="Travail du bois dans l'atelier GBM Menuiserie"
+          loading="lazy"
+          width={1920}
+          height={1282}
+          className="absolute top-48 left-0 right-0 bottom-48 w-full h-[calc(100%-24rem)] object-contain object-center"
         />
         <div className="absolute top-48 left-0 right-0 bottom-48 bg-black/60" />
         <div

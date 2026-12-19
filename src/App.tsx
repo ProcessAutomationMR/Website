@@ -8,6 +8,9 @@ import { LocalBusinessJsonLd } from './components/LocalBusinessJsonLd';
 import { Home } from './pages/Home';
 import { CategoryPage } from './pages/CategoryPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { ProductLegacyRedirect } from './pages/ProductLegacyRedirect';
+import { LegacyRedirectPage } from './pages/LegacyRedirectPage';
+import { LEGACY_REDIRECTS } from './seo/site';
 import { ContactPage } from './pages/ContactPage';
 import { AllProjectsPage } from './pages/AllProjectsPage';
 import { MentionsLegalesPage } from './pages/MentionsLegalesPage';
@@ -32,7 +35,15 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/projects" element={<AllProjectsPage />} />
             <Route path="/category/:category/:subcategory?" element={<CategoryPage />} />
-            <Route path="/product/:projectId" element={<ProductDetailPage />} />
+            <Route path="/realisations/:slug" element={<ProductDetailPage />} />
+            <Route path="/product/:projectId" element={<ProductLegacyRedirect />} />
+            {LEGACY_REDIRECTS.map((redirect) => (
+              <Route
+                key={redirect.from}
+                path={redirect.from}
+                element={<LegacyRedirectPage to={redirect.to} label={redirect.label} />}
+              />
+            ))}
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/menuisier-sarlat" element={<SarlatPage />} />
             <Route path="/menuisier-bordeaux" element={<BordeauxPage />} />

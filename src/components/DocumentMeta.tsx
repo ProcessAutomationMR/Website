@@ -8,6 +8,7 @@ interface DocumentMetaProps {
   image?: string;
   type?: string;
   noindex?: boolean;
+  robots?: string;
   canonical?: boolean;
 }
 
@@ -28,6 +29,7 @@ export function DocumentMeta({
   image,
   type = 'website',
   noindex = false,
+  robots,
   canonical = true,
 }: DocumentMetaProps) {
   useLayoutEffect(() => {
@@ -37,7 +39,7 @@ export function DocumentMeta({
     document.title = title;
     document.documentElement.lang = 'fr';
     upsertMeta('name', 'description', description);
-    upsertMeta('name', 'robots', noindex ? 'noindex, nofollow' : 'index, follow');
+    upsertMeta('name', 'robots', robots || (noindex ? 'noindex, nofollow' : 'index, follow'));
 
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
@@ -63,7 +65,7 @@ export function DocumentMeta({
     } else if (link) {
       link.remove();
     }
-  }, [title, description, path, image, type, noindex, canonical]);
+  }, [title, description, path, image, type, noindex, robots, canonical]);
 
   return null;
 }

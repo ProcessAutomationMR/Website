@@ -90,6 +90,70 @@ export function subcategorySlugMap(items: { id: string; subcategory: string }[])
   return map;
 }
 
+export function projectSlugMap(items: { id: string; title: string }[]): Map<string, string> {
+  const bases = items.map((item) => ({ id: item.id, base: slugify(item.title) || 'realisation' }));
+  const counts = new Map<string, number>();
+  for (const item of bases) {
+    counts.set(item.base, (counts.get(item.base) || 0) + 1);
+  }
+
+  const map = new Map<string, string>();
+  for (const item of bases) {
+    const duplicated = (counts.get(item.base) || 0) > 1;
+    map.set(item.id, duplicated ? `${item.base}-${item.id.slice(0, 8)}` : item.base);
+  }
+  return map;
+}
+
+export function projectPath(slug: string): string {
+  return `/realisations/${slug}/`;
+}
+
+export function projectIdBySlug(slug: string | undefined, slugMap: Map<string, string>): string | undefined {
+  if (!slug) return undefined;
+  const normalized = slug.replace(/\/+$/, '').toLowerCase();
+  for (const [id, value] of slugMap) {
+    if (value === normalized) return id;
+  }
+  return undefined;
+}
+
+export const CITY_PAGE_PATHS = [
+  '/menuisier-sarlat',
+  '/menuisier-bordeaux',
+  '/menuisier-arcachon',
+  '/menuisier-cap-ferret',
+  '/menuisier-bergerac',
+] as const;
+
+export const LEGACY_REDIRECTS = [
+  {
+    from: '/renovation-menuiserie-bergerac',
+    to: '/menuisier-bergerac/',
+    label: 'Menuisier à Bergerac',
+  },
+  {
+    from: '/creation-pose-dressing-bergerac',
+    to: '/realisations/creation-et-pose-de-dressing-a-bergerac/',
+    label: 'Création et pose de dressing à Bergerac',
+  },
+  {
+    from: '/menuisier-sarlat-la-caneda',
+    to: '/menuisier-sarlat/',
+    label: 'Menuisier à Sarlat-la-Canéda',
+  },
+  {
+    from: '/mobilier-professionnel-menuisier-bergerac',
+    to: '/category/agencement-magasins/',
+    label: 'Agencement de magasins',
+  },
+  {
+    from: '/pose-solivage-sarlat-la-caneda',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
+] as const;
+
 export function toMetaDescription(text: string, fallback: string): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   const source = clean || fallback;

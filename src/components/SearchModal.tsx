@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { analyticsService } from '../services/analytics.service';
 import { incrementProjectRanking } from '../services/project.service';
 import { stripHtmlTags } from '../utils/html.utils';
+import { projectPath, projectSlugMap } from '../seo/site';
 
 interface SearchResult {
   id: string;
@@ -84,6 +85,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
+  const [slugMap, setSlugMap] = useState<Map<string, string>>(new Map());
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -148,6 +150,8 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
         return searchTerms.every(term => searchableText.includes(term));
       });
+
+      setSlugMap(projectSlugMap(projects));
 
       const searchResults: SearchResult[] = filteredProjects.map(project => ({
         id: project.id,
@@ -236,7 +240,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
               {results.map((result) => (
                 <Link
                   key={result.id}
-                  to={`/product/${result.id}`}
+                  to={slugMap.get(result.id) ? projectPath(slugMap.get(result.id)!) : `/product/${result.id}`}
                   onClick={() => handleResultClick(result)}
                   className="w-full flex items-center gap-4 p-4 hover:bg-neutral-800 rounded-lg transition-colors text-left group"
                 >

@@ -9,7 +9,8 @@ import { logger } from '../utils/logger.utils';
 import { DocumentMeta } from '../components/DocumentMeta';
 import { PageReady } from '../components/PageReady';
 import { NotFoundPage } from './NotFoundPage';
-import { CATEGORY_DESCRIPTIONS, categoryBySlug, subcategorySlugMap, toMetaDescription } from '../seo/site';
+import { CATEGORY_DESCRIPTIONS, categoryBySlug, projectPath, subcategorySlugMap, toMetaDescription } from '../seo/site';
+import { useProjectSlugMap } from '../hooks/useProjectSlugMap';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
@@ -49,6 +50,7 @@ interface Subcategory {
 export function CategoryPage() {
   const { category: categoryParam, subcategory: subcategorySlug } = useParams<{ category: string; subcategory?: string }>();
   const navigate = useNavigate();
+  const { slugMap: projectSlugs, ready: slugsReady } = useProjectSlugMap();
   const [searchParams, setSearchParams] = useSearchParams();
   const [projects, setProjects] = useState<Project[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
@@ -240,10 +242,15 @@ export function CategoryPage() {
     await incrementProjectRanking(project.id);
   };
 
+  const projectHref = (project: Project) => {
+    const slug = projectSlugs.get(project.id);
+    return slug ? projectPath(slug) : `/product/${project.id}`;
+  };
+
   const closeProjectDetail = () => {
     if (selectedProject) {
       sessionStorage.setItem(`lastSubcategory_${categorySlug}`, effectiveSubcategoryId);
-      navigate(`/product/${selectedProject.id}`);
+      navigate(projectHref(selectedProject));
     }
   };
 
@@ -252,7 +259,7 @@ export function CategoryPage() {
     if (currentImageIndex === projectImages.length - 1) {
       if (selectedProject) {
         sessionStorage.setItem(`lastSubcategory_${categorySlug}`, effectiveSubcategoryId);
-        navigate(`/product/${selectedProject.id}`);
+        navigate(projectHref(selectedProject));
       }
     } else {
       setCurrentImageIndex((prev) => prev + 1);
@@ -293,7 +300,7 @@ export function CategoryPage() {
 
       setTimeout(() => {
         sessionStorage.setItem(`lastSubcategory_${categorySlug}`, effectiveSubcategoryId);
-        navigate(`/product/${selectedProject.id}`);
+        navigate(projectHref(selectedProject));
       }, 500);
     }
   }, [hasViewedAllImages, selectedProject, navigate]);
@@ -347,7 +354,7 @@ export function CategoryPage() {
     return filtered;
   }, [projects, effectiveSubcategoryId, selectedStyle, selectedRoomType, selectedMaterial]);
   const unknownSubcategory = Boolean(subcategorySlug) && subcategoriesFetched && !subcategoryMatch;
-  const contentReady = !loading && subcategoriesFetched && !unknownSubcategory && Boolean(categoryId);
+  const contentReady = !loading && subcategoriesFetched && slugsReady && !unknownSubcategory && Boolean(categoryId);
   const metaPath = subcategoryMatch
     ? `/category/${categorySlug}/${slugMap.get(subcategoryMatch.id)}`
     : `/category/${categorySlug}`;
@@ -638,7 +645,7 @@ export function CategoryPage() {
               return (
                 <Link
                   key={project.id}
-                  to={`/product/${project.id}`}
+                  to={projectHref(project)}
                   onClick={(event) => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                     event.preventDefault();
@@ -650,6 +657,9 @@ export function CategoryPage() {
                     <img
                       src={thumbnails[project.id] ? getStorageUrl(thumbnails[project.id]) : ''}
                       alt={project.title}
+                      loading="lazy"
+                      width={640}
+                      height={800}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />
                   </div>

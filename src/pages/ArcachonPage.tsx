@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Phone, Star, CheckCircle, Paintbrush, Home, Building2 } from 'lucide-react';
 import { analyticsService } from '../services/analytics.service';
 import { useEffect } from 'react';
+import { CityLocalProjects } from '../components/CityLocalProjects';
 
 export function ArcachonPage() {
   useEffect(() => {
@@ -148,6 +149,8 @@ export function ArcachonPage() {
               </p>
             </div>
           </section>
+
+          <CityLocalProjects city="arcachon" />
 
           <section className="bg-gradient-to-r from-neutral-900 to-neutral-800 border border-neutral-800 rounded-lg p-10">
             <h2 className="text-3xl font-light text-white mb-6">

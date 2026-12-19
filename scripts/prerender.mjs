@@ -19,6 +19,9 @@ import {
   NOT_FOUND_PAGE,
   SITE_ORIGIN,
   canonicalUrl,
+  LEGACY_REDIRECTS,
+  projectPath,
+  projectSlugMap,
   subcategorySlugMap,
 } from '../src/seo/site.ts';
 
@@ -43,6 +46,7 @@ function loadEnvFile(file) {
   }
 }
 
+loadEnvFile('.env.production');
 loadEnvFile('.env');
 loadEnvFile('.env.local');
 
@@ -128,15 +132,18 @@ async function collectRoutes() {
     }
   }
 
+  const slugMap = projectSlugMap(projects);
   for (const project of projects) {
-    routes.push(`/product/${project.id}`);
+    const slug = slugMap.get(project.id);
+    if (!slug) throw new Error(`Missing slug for project ${project.id}`);
+    routes.push(`/realisations/${slug}`);
   }
 
   if (!routes.includes('/category/laquage')) {
     throw new Error('Refusing to build without lowercase /category/laquage');
   }
 
-  return { routes, projects };
+  return { routes, projects, slugMap };
 }
 
 function escapeXml(value) {
@@ -146,6 +153,54 @@ function escapeXml(value) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
+}
+
+function escapeHtml(value) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function redirectHtml({ targetPath, label }) {
+  const targetUrl = canonicalUrl(targetPath);
+  const safeLabel = escapeHtml(label);
+  const safeUrl = escapeHtml(targetUrl);
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redirection | GBM Menuiserie</title>
+  <meta http-equiv="refresh" content="0; url=${safeUrl}">
+  <link rel="canonical" href="${safeUrl}">
+  <meta name="robots" content="noindex, follow">
+  <script>window.location.replace(${JSON.stringify(targetUrl)});</script>
+</head>
+<body>
+  <p>Cette page a été déplacée. <a href="${safeUrl}">Continuer vers ${safeLabel}</a>.</p>
+</body>
+</html>
+`;
+}
+
+function writeRedirects(projects, slugMap) {
+  for (const project of projects) {
+    const slug = slugMap.get(project.id);
+    if (!slug) throw new Error(`Missing slug for redirect ${project.id}`);
+    writeRoute(`/product/${project.id}`, redirectHtml({
+      targetPath: projectPath(slug),
+      label: project.title,
+    }));
+  }
+
+  for (const redirect of LEGACY_REDIRECTS) {
+    writeRoute(redirect.from, redirectHtml({
+      targetPath: redirect.to,
+      label: redirect.label,
+    }));
+  }
 }
 
 function writeSitemap(routes) {
@@ -182,7 +237,7 @@ async function renderRoute(context, origin, port, route) {
   try {
     await page.goto(`${origin}${route}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     const expectedCanonical = canonicalUrl(route);
-    const timeout = route === '/projects' || route.startsWith('/category') || route.startsWith('/product') ? 180000 : 45000;
+    const timeout = route === '/projects' || route.startsWith('/category') || route.startsWith('/realisations') || route.startsWith('/menuisier-') ? 180000 : 45000;
     await page.waitForFunction((expected) => {
       const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '';
       const ready = document.querySelector('[data-page-ready="true"]');
@@ -192,7 +247,7 @@ async function renderRoute(context, origin, port, route) {
       return Boolean(ready && header && heading && lang === 'fr' && canonical === expected);
     }, expectedCanonical, { timeout });
 
-    if (route.startsWith('/category') || route === '/projects' || route.startsWith('/product')) {
+    if (route.startsWith('/category') || route === '/projects' || route.startsWith('/realisations') || route.startsWith('/menuisier-')) {
       await page.waitForFunction(() => {
         const images = [...document.querySelectorAll('main img')];
         if (images.length === 0) return true;
@@ -200,10 +255,23 @@ async function renderRoute(context, origin, port, route) {
       }, { timeout: 30000 });
     }
 
-    if (route.startsWith('/product')) {
+    if (route.startsWith('/realisations')) {
       await page.waitForFunction(() => {
         const image = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
         return image.includes('/storage/v1/object/public/Photos/') || image.endsWith('/logo.png');
+      }, { timeout: 30000 });
+    }
+
+    if (route.startsWith('/menuisier-')) {
+      await page.waitForFunction(() => document.querySelectorAll('main a[href^="/realisations/"]').length > 0, { timeout: 60000 });
+    }
+
+    if (route === '/') {
+      await page.waitForFunction(() => {
+        const h1 = document.querySelector('h1')?.textContent || '';
+        const cityLink = document.querySelector('main a[href="/menuisier-bordeaux/"]');
+        const expertiseImg = document.querySelector('main img[alt*="Menuiserie bois"]');
+        return h1.includes('Sigoulès') && Boolean(cityLink) && Boolean(expertiseImg);
       }, { timeout: 30000 });
     }
 
@@ -282,7 +350,10 @@ async function verifyStatic(origin, sampleProject) {
   await assertResponse(origin, '/', 200, [
     '<html lang="fr"',
     'GBM Menuiserie | Artisan menuisier à Sigoulès',
-    'Menuisier fabriquant sur mesure',
+    'Menuisier fabricant sur mesure à Sigoulès, Bergerac et Bordeaux',
+    'href="/menuisier-bordeaux/"',
+    'alt="GBM Menuiserie"',
+    '/images/homepage/Menuiserie.webp',
     'https://www.gbmmenuiserie.com/',
     'href="/category/laquage"',
     'HomeAndConstructionBusiness',
@@ -305,19 +376,39 @@ async function verifyStatic(origin, sampleProject) {
     'Nos créations | GBM Menuiserie',
     'Nos Créations',
     'https://www.gbmmenuiserie.com/projects/',
-    'href="/product/',
+    'href="/realisations/',
   ]);
-  await assertResponse(origin, `/product/${sampleProject.id}`, 200, [
+  await assertResponse(origin, `/realisations/${sampleProject.slug}/`, 200, [
     `${sampleProject.title} | GBM Menuiserie`,
     sampleProject.title,
-    `https://www.gbmmenuiserie.com/product/${sampleProject.id}/`,
+    `https://www.gbmmenuiserie.com/realisations/${sampleProject.slug}/`,
     '<img',
     'alt="',
     'property="og:image"',
+    'property="og:url"',
+    'name="twitter:card"',
+  ]);
+  await assertResponse(origin, `/product/${sampleProject.id}/`, 200, [
+    'http-equiv="refresh"',
+    `https://www.gbmmenuiserie.com/realisations/${sampleProject.slug}/`,
+    'noindex, follow',
+    'window.location.replace',
   ]);
   await assertResponse(origin, '/menuisier-bordeaux', 200, [
     'Menuisier à Bordeaux | GBM Menuiserie',
     'Menuisier à Bordeaux',
+    'href="/realisations/',
+  ]);
+  await assertResponse(origin, '/menuisier-sarlat', 200, ['href="/realisations/']);
+  await assertResponse(origin, '/menuisier-arcachon', 200, ['href="/realisations/']);
+  await assertResponse(origin, '/menuisier-cap-ferret', 200, ['href="/realisations/']);
+  await assertResponse(origin, '/menuisier-bergerac', 200, ['href="/realisations/']);
+  await assertResponse(origin, '/creation-pose-dressing-bergerac/', 200, [
+    'https://www.gbmmenuiserie.com/realisations/creation-et-pose-de-dressing-a-bergerac/',
+    'noindex, follow',
+  ]);
+  await assertResponse(origin, '/menuisier-sarlat-la-caneda/', 200, [
+    'https://www.gbmmenuiserie.com/menuisier-sarlat/',
   ]);
   await assertResponse(origin, '/politique-confidentialite', 200, [
     '10 voie de la Peyre, 24240 Sigoulès',
@@ -326,14 +417,21 @@ async function verifyStatic(origin, sampleProject) {
     'Page introuvable',
     'noindex',
   ]);
+  await assertResponse(origin, '/pas-une-page', 404, [
+    'Page introuvable',
+    'noindex',
+  ]);
   if (missing.includes('<div id="root"></div>')) {
     throw new Error('unknown URL fell back to an empty SPA shell');
   }
   const sitemap = await assertResponse(origin, '/sitemap.xml', 200, [
     'https://www.gbmmenuiserie.com/category/laquage/',
-    `https://www.gbmmenuiserie.com/product/${sampleProject.id}/`,
+    `https://www.gbmmenuiserie.com/realisations/${sampleProject.slug}/`,
     'https://www.gbmmenuiserie.com/projects/',
   ]);
+  if (sitemap.includes('/product/') || sitemap.includes('renovation-menuiserie-bergerac') || sitemap.includes('creation-pose-dressing-bergerac') || sitemap.includes('menuisier-sarlat-la-caneda') || sitemap.includes('mobilier-professionnel-menuisier-bergerac') || sitemap.includes('pose-solivage-sarlat-la-caneda')) {
+    throw new Error('sitemap still lists legacy product or redirect URLs');
+  }
   if (sitemap.includes('https://www.gbmmenuiserie.com/projects</loc>') || sitemap.includes('https://www.gbmmenuiserie.com/category/laquage</loc>')) {
     throw new Error('sitemap still lists non-root URLs without a trailing slash');
   }
@@ -344,6 +442,7 @@ async function verifyStatic(origin, sampleProject) {
   await assertResponse(origin, '/robots.txt', 200, [
     'Sitemap: https://www.gbmmenuiserie.com/sitemap.xml',
   ]);
+  await assertResponse(origin, '/CNAME', 200, ['www.gbmmenuiserie.com']);
   console.log('static HTTP checks passed');
 }
 
@@ -433,7 +532,7 @@ async function main() {
   }
 
   const shellHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-  const { routes, projects } = await collectRoutes();
+  const { routes, projects, slugMap } = await collectRoutes();
   console.log(`prerendering ${routes.length} routes`);
 
   const preview = await startStaticServer({
@@ -461,15 +560,20 @@ async function main() {
   try {
     await mapPool(routes, CONCURRENCY, (route) => renderRoute(context, preview.origin, preview.port, route));
     await renderNotFound(context, preview.origin, preview.port);
+    writeRedirects(projects, slugMap);
     writeSitemap(routes);
+    const cnamePath = path.join(DOCS, 'CNAME');
+    const cname = fs.existsSync(cnamePath) ? fs.readFileSync(cnamePath) : Buffer.from('www.gbmmenuiserie.com');
+    writeAtomic(path.join(DIST, 'CNAME'), cname);
     await context.close();
     await preview.close();
 
     const pages = await startStaticServer({ root: DIST, port: 0, mode: 'github-pages' });
     try {
       const sample = projects[0];
-      if (!sample?.id || !sample.title) throw new Error('No project available to verify a product page');
-      await verifyStatic(pages.origin, sample);
+      const sampleSlug = sample?.id ? slugMap.get(sample.id) : undefined;
+      if (!sample?.id || !sample.title || !sampleSlug) throw new Error('No project available to verify a product page');
+      await verifyStatic(pages.origin, { ...sample, slug: sampleSlug });
       await verifyBrowser(browser, pages.origin);
     } finally {
       await pages.close();

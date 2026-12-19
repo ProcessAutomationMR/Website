@@ -9,7 +9,8 @@ import { stripHtmlTags } from '../utils/html.utils';
 import { logger } from '../utils/logger.utils';
 import { DocumentMeta } from '../components/DocumentMeta';
 import { PageReady } from '../components/PageReady';
-import { CATEGORIES, PROJECTS_PAGE } from '../seo/site';
+import { CATEGORIES, PROJECTS_PAGE, projectPath } from '../seo/site';
+import { useProjectSlugMap } from '../hooks/useProjectSlugMap';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
@@ -64,6 +65,7 @@ const categories: Category[] = CATEGORIES.map((category) => ({
 
 export function AllProjectsPage() {
   const navigate = useNavigate();
+  const { slugMap, ready: slugsReady } = useProjectSlugMap();
   const [searchParams] = useSearchParams();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
@@ -255,16 +257,21 @@ export function AllProjectsPage() {
     await incrementProjectRanking(project.id);
   };
 
+  const projectHref = (project: Project) => {
+    const slug = slugMap.get(project.id);
+    return slug ? projectPath(slug) : `/product/${project.id}`;
+  };
+
   const closeSlideshow = () => {
     if (selectedProject) {
-      navigate(`/product/${selectedProject.id}`);
+      navigate(projectHref(selectedProject));
     }
   };
 
   const nextImage = () => {
     if (currentImageIndex === slideshowImages.length - 1) {
       if (selectedProject) {
-        navigate(`/product/${selectedProject.id}`);
+        navigate(projectHref(selectedProject));
       }
     } else {
       setCurrentImageIndex((prev) => prev + 1);
@@ -303,7 +310,7 @@ export function AllProjectsPage() {
       }
 
       setTimeout(() => {
-        navigate(`/product/${selectedProject.id}`);
+        navigate(projectHref(selectedProject));
         setSelectedProject(null);
       }, 500);
     }
@@ -340,7 +347,7 @@ export function AllProjectsPage() {
   return (
     <div className="min-h-screen bg-black">
       <DocumentMeta title={PROJECTS_PAGE.title} description={PROJECTS_PAGE.description} path="/projects" />
-      <PageReady ready={!loading && imagesReady} />
+      <PageReady ready={!loading && imagesReady && slugsReady} />
       <div className="bg-gradient-to-r from-neutral-900 to-neutral-800 text-white pt-44 pb-24 border-b border-neutral-800">
         <div className="container mx-auto px-6">
           <h1 className="text-5xl font-light mb-4 tracking-wide">Nos Créations</h1>
@@ -373,7 +380,7 @@ export function AllProjectsPage() {
             {projects.map((project) => (
               <Link
                 key={project.id}
-                to={`/product/${project.id}`}
+                to={projectHref(project)}
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                   event.preventDefault();
@@ -386,6 +393,9 @@ export function AllProjectsPage() {
                     <img
                       src={getStorageUrl(projectImages[project.id])}
                       alt={project.title}
+                      loading="lazy"
+                      width={640}
+                      height={800}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />
                   </div>
@@ -414,7 +424,7 @@ export function AllProjectsPage() {
                   {group.projects.map((project) => (
                     <Link
                       key={project.id}
-                      to={`/product/${project.id}`}
+                      to={projectHref(project)}
                       onClick={(event) => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                         event.preventDefault();
@@ -427,6 +437,9 @@ export function AllProjectsPage() {
                           <img
                             src={getStorageUrl(projectImages[project.id])}
                             alt={project.title}
+                            loading="lazy"
+                            width={640}
+                            height={800}
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                           />
                         </div>
