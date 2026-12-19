@@ -56,7 +56,7 @@ export function CustomSelect({
         id={id}
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full px-4 py-3 border border-neutral-700 focus:border-neutral-500 focus:outline-none transition-colors font-light bg-neutral-900 text-left flex items-center justify-between ${
-          !value ? 'text-neutral-500' : 'text-white'
+          !value ? 'text-neutral-400' : 'text-white'
         }`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}

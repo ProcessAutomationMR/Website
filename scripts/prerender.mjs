@@ -371,6 +371,18 @@ async function verifyStatic(origin, sampleProject) {
     'property="og:title"',
     'name="twitter:card"',
   ]);
+  await assertResponse(origin, '/category/menuiserie', 200, [
+    'Menuiserie sur mesure | GBM Menuiserie',
+    'Chez GBM MENUISERIE, la menuiserie traditionnelle',
+  ]);
+  await assertResponse(origin, '/category/agencement', 200, [
+    'Agencement sur mesure | GBM Menuiserie',
+    "Un bon agencement d'intérieur",
+  ]);
+  await assertResponse(origin, '/category/agencement-magasins', 200, [
+    'Agencement de magasins sur mesure | GBM Menuiserie',
+    "Vous êtes propriétaire d'un magasin ou d'un restaurant",
+  ]);
   await assertResponse(origin, '/category/Laquage', 404, ['Page introuvable']);
   await assertResponse(origin, '/projects', 200, [
     'Nos créations | GBM Menuiserie',

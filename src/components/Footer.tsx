@@ -148,7 +148,7 @@ export function Footer() {
               </a>
             </div>
           </div>
-          <div className="mt-6 text-center text-sm text-neutral-500">
+          <div className="mt-6 text-center text-sm text-neutral-400">
             GBM Menuiserie - © {new Date().getFullYear()}
           </div>
         </div>

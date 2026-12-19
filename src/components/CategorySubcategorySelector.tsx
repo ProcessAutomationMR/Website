@@ -27,7 +27,7 @@ export function CategorySubcategorySelector({
               className={`relative px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
                 selectedCategory === null
                   ? 'text-white'
-                  : 'text-neutral-500 hover:text-neutral-300'
+                  : 'text-neutral-400 hover:text-neutral-200'
               }`}
             >
               Toutes les catégories
@@ -42,7 +42,7 @@ export function CategorySubcategorySelector({
                 className={`relative px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
                   selectedCategory?.id === category.id
                     ? 'text-white'
-                    : 'text-neutral-500 hover:text-neutral-300'
+                    : 'text-neutral-400 hover:text-neutral-200'
                 }`}
               >
                 {category.name}
@@ -64,7 +64,7 @@ export function CategorySubcategorySelector({
                 className={`relative px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
                   selectedSubcategory === null
                     ? 'text-white'
-                    : 'text-neutral-500 hover:text-neutral-300'
+                    : 'text-neutral-400 hover:text-neutral-200'
                 }`}
               >
                 Toutes les sous-catégories
@@ -79,7 +79,7 @@ export function CategorySubcategorySelector({
                   className={`relative px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
                     selectedSubcategory?.id === subcategory.id
                       ? 'text-white'
-                      : 'text-neutral-500 hover:text-neutral-300'
+                      : 'text-neutral-400 hover:text-neutral-200'
                   }`}
                 >
                   {subcategory.subcategory}

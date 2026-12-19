@@ -63,8 +63,19 @@ function isPrerenderPass(): boolean {
   return typeof window !== 'undefined' && window.__PRERENDER__ === true;
 }
 
+function isPublicSiteHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return (
+    host === 'www.gbmmenuiserie.com' ||
+    host === 'gbmmenuiserie.com' ||
+    host === 'www.gbm-menuiserie.fr' ||
+    host === 'gbm-menuiserie.fr'
+  );
+}
+
 async function logBasicVisitor(): Promise<void> {
-  if (isPrerenderPass() || basicVisitorLogged) {
+  if (isPrerenderPass() || basicVisitorLogged || !isPublicSiteHost()) {
     return;
   }
 
@@ -102,7 +113,7 @@ async function logActivity({
   projectId,
   metadata,
 }: LogActivityParams): Promise<void> {
-  if (isPrerenderPass()) {
+  if (isPrerenderPass() || !isPublicSiteHost()) {
     return;
   }
 

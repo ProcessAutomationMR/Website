@@ -467,7 +467,7 @@ export function CategoryPage() {
                   className={`relative inline-block px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
                     !effectiveSubcategoryId
                       ? 'text-white'
-                      : 'text-neutral-500 hover:text-neutral-300'
+                      : 'text-neutral-400 hover:text-neutral-200'
                   }`}
                 >
                   Toutes
@@ -485,7 +485,7 @@ export function CategoryPage() {
                     className={`relative inline-block px-2 py-3 text-sm font-medium tracking-wide transition-all duration-300 ${
                       effectiveSubcategoryId === sub.id
                         ? 'text-white'
-                        : 'text-neutral-500 hover:text-neutral-300'
+                        : 'text-neutral-400 hover:text-neutral-200'
                     }`}
                   >
                     {sub.subcategory}
@@ -506,19 +506,21 @@ export function CategoryPage() {
 
       <div
         ref={filterPanelRef}
+        aria-hidden={!showFilters}
         className={`fixed top-0 right-0 h-full w-96 bg-neutral-900 shadow-2xl z-50 transform transition-transform duration-300 ease-in-out border-l border-neutral-800 ${
           showFilters ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="h-full flex flex-col">
           <div className="flex items-center justify-between p-6 border-b border-neutral-800">
-            <h3 className="text-2xl font-light tracking-wide text-white">Filtres</h3>
+            <h2 className="text-2xl font-light tracking-wide text-white">Filtres</h2>
             <button
               onClick={() => {
                 analyticsService.logButtonClick('Close filters panel');
                 setShowFilters(false);
               }}
               className="p-2 hover:bg-neutral-800 transition-colors rounded text-white"
+              aria-label="Fermer les filtres"
             >
               <X className="w-6 h-6" />
             </button>
@@ -664,9 +666,9 @@ export function CategoryPage() {
                     />
                   </div>
                   <div className="px-6 py-4">
-                    <h3 className="text-lg font-light tracking-widest uppercase text-[#D4AF37] text-center">
+                    <h2 className="text-lg font-light tracking-widest uppercase text-[#D4AF37] text-center">
                       {project.titre_court || project.title}
-                    </h3>
+                    </h2>
                   </div>
                 </Link>
               );
@@ -683,6 +685,7 @@ export function CategoryPage() {
               closeProjectDetail();
             }}
             className="absolute top-6 right-6 z-50 p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm transition-colors rounded-full"
+            aria-label="Fermer le carrousel"
           >
             <X className="w-8 h-8 text-white" />
           </button>
@@ -706,12 +709,14 @@ export function CategoryPage() {
                       <button
                         onClick={prevImage}
                         className="absolute left-4 top-1/2 -translate-y-1/2 p-4 bg-black/30 hover:bg-black/50 backdrop-blur-sm transition-all rounded-full group"
+                        aria-label="Image précédente"
                       >
                         <ChevronLeft className="w-8 h-8 text-white group-hover:scale-110 transition-transform" />
                       </button>
                       <button
                         onClick={nextImage}
                         className="absolute right-4 top-1/2 -translate-y-1/2 p-4 bg-black/30 hover:bg-black/50 backdrop-blur-sm transition-all rounded-full group"
+                        aria-label="Image suivante"
                       >
                         <ChevronRight className="w-8 h-8 text-white group-hover:scale-110 transition-transform" />
                       </button>
