@@ -383,7 +383,16 @@ async function verifyStatic(origin, sampleProject) {
     'Agencement de magasins sur mesure | GBM Menuiserie',
     "Vous êtes propriétaire d'un magasin ou d'un restaurant",
   ]);
-  await assertResponse(origin, '/category/Laquage', 404, ['Page introuvable']);
+  await assertResponse(origin, '/category/Laquage', 200, [
+    'http-equiv="refresh"',
+    'https://www.gbmmenuiserie.com/category/laquage/',
+    'noindex, follow',
+    'window.location.replace',
+  ]);
+  await assertResponse(origin, '/category/Laquage/', 200, [
+    'https://www.gbmmenuiserie.com/category/laquage/',
+    'noindex, follow',
+  ]);
   await assertResponse(origin, '/projects', 200, [
     'Nos créations | GBM Menuiserie',
     'Nos Créations',
@@ -399,6 +408,15 @@ async function verifyStatic(origin, sampleProject) {
     'property="og:image"',
     'property="og:url"',
     'name="twitter:card"',
+    'index, follow',
+  ]);
+  await assertResponse(origin, '/realisations/banque-d-accueil-pour-une-mairie-en-dordogne/', 200, [
+    'https://www.gbmmenuiserie.com/realisations/banque-d-accueil-pour-une-mairie-en-dordogne/',
+    'index, follow',
+  ]);
+  await assertResponse(origin, '/realisations/pose-de-terrasse-bois-amenagement-exterieur-sur-mesure/', 200, [
+    'https://www.gbmmenuiserie.com/realisations/pose-de-terrasse-bois-amenagement-exterieur-sur-mesure/',
+    'index, follow',
   ]);
   await assertResponse(origin, `/product/${sampleProject.id}/`, 200, [
     'http-equiv="refresh"',
@@ -422,6 +440,17 @@ async function verifyStatic(origin, sampleProject) {
   await assertResponse(origin, '/menuisier-sarlat-la-caneda/', 200, [
     'https://www.gbmmenuiserie.com/menuisier-sarlat/',
   ]);
+  for (const redirect of LEGACY_REDIRECTS) {
+    await assertResponse(origin, `${redirect.from}/`, 200, [
+      canonicalUrl(redirect.to),
+      'noindex, follow',
+      'window.location.replace',
+    ]);
+  }
+  await assertResponse(origin, '/charpentier-bergerac/', 404, ['Page introuvable']);
+  await assertResponse(origin, '/charpentier/20260128000269168180026514661758', 404, ['Page introuvable']);
+  await assertResponse(origin, '/bordeaux/20260127000441168180022346138785', 404, ['Page introuvable']);
+  await assertResponse(origin, '/tutorials/488.html', 404, ['Page introuvable']);
   await assertResponse(origin, '/politique-confidentialite', 200, [
     '10 voie de la Peyre, 24240 Sigoulès',
   ]);
@@ -441,7 +470,7 @@ async function verifyStatic(origin, sampleProject) {
     `https://www.gbmmenuiserie.com/realisations/${sampleProject.slug}/`,
     'https://www.gbmmenuiserie.com/projects/',
   ]);
-  if (sitemap.includes('/product/') || sitemap.includes('renovation-menuiserie-bergerac') || sitemap.includes('creation-pose-dressing-bergerac') || sitemap.includes('menuisier-sarlat-la-caneda') || sitemap.includes('mobilier-professionnel-menuisier-bergerac') || sitemap.includes('pose-solivage-sarlat-la-caneda')) {
+  if (sitemap.includes('/product/') || LEGACY_REDIRECTS.some((redirect) => sitemap.includes(canonicalUrl(redirect.from)))) {
     throw new Error('sitemap still lists legacy product or redirect URLs');
   }
   if (sitemap.includes('https://www.gbmmenuiserie.com/projects</loc>') || sitemap.includes('https://www.gbmmenuiserie.com/category/laquage</loc>')) {
@@ -493,6 +522,48 @@ async function verifyBrowser(browser, origin) {
     throw new Error(`client navigation landed on ${page.url()}`);
   }
   console.log('client-side navigation ok');
+
+  await page.goto(`${origin}/category/Laquage/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => location.pathname.replace(/\/+$/, '') === '/category/laquage', { timeout: 15000 });
+  console.log('case-sensitive Laquage URL redirects to /category/laquage/');
+
+  const blocked = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await blocked.route('**/*supabase.co/**', (route) => route.abort());
+  await blocked.addInitScript(() => {
+    localStorage.setItem('cookieConsent', JSON.stringify({
+      necessary: true,
+      analytics: false,
+      timestamp: '2026-01-01T00:00:00.000Z',
+    }));
+  });
+  const blockedPage = await blocked.newPage();
+  await blockedPage.goto(`${origin}/realisations/banque-d-accueil-pour-une-mairie-en-dordogne/`, {
+    waitUntil: 'domcontentloaded',
+    timeout: 60000,
+  });
+  await blockedPage.waitForFunction(() => {
+    const root = document.getElementById('root');
+    return Boolean(root && !document.getElementById('root-live') && root.querySelector('h1'));
+  }, { timeout: 60000 });
+  const blockedState = await blockedPage.evaluate(() => ({
+    robots: document.querySelector('meta[name="robots"]')?.getAttribute('content') || '',
+    heading: document.querySelector('h1')?.textContent || '',
+    canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '',
+  }));
+  if (!blockedState.robots.includes('index') || blockedState.robots.includes('noindex')) {
+    throw new Error(`realisation page robots became ${blockedState.robots} when Supabase was unreachable`);
+  }
+  if (blockedState.heading.includes('Page introuvable')) {
+    throw new Error('realisation page rendered NotFound while Supabase was unreachable');
+  }
+  if (!blockedState.heading.includes('temporairement indisponible')) {
+    throw new Error(`realisation page heading was ${JSON.stringify(blockedState.heading)} when Supabase was unreachable`);
+  }
+  if (blockedState.canonical !== 'https://www.gbmmenuiserie.com/realisations/banque-d-accueil-pour-une-mairie-en-dordogne/') {
+    throw new Error(`realisation canonical changed to ${blockedState.canonical} when Supabase was unreachable`);
+  }
+  console.log('realisation page stays indexable when Supabase is unreachable');
+  await blocked.close();
 
   let contact = null;
   await page.route('**/functions/v1/submit-contact', async (route) => {

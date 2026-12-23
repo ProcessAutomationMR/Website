@@ -55,6 +55,7 @@ export function CategoryPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [subcategoriesFetched, setSubcategoriesFetched] = useState(false);
+  const [subcategoriesError, setSubcategoriesError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
@@ -182,6 +183,7 @@ export function CategoryPage() {
 
   const fetchSubcategories = async () => {
     setSubcategoriesFetched(false);
+    setSubcategoriesError(false);
     if (!categoryId) {
       setSubcategories([]);
       setSubcategoriesFetched(true);
@@ -197,8 +199,10 @@ export function CategoryPage() {
 
     if (!error && data) {
       setSubcategories(data);
+      setSubcategoriesError(false);
     } else {
       setSubcategories([]);
+      setSubcategoriesError(true);
     }
     setSubcategoriesFetched(true);
   };
@@ -353,11 +357,13 @@ export function CategoryPage() {
     }
     return filtered;
   }, [projects, effectiveSubcategoryId, selectedStyle, selectedRoomType, selectedMaterial]);
-  const unknownSubcategory = Boolean(subcategorySlug) && subcategoriesFetched && !subcategoryMatch;
+  const unknownSubcategory = Boolean(subcategorySlug) && subcategoriesFetched && !subcategoriesError && !subcategoryMatch;
   const contentReady = !loading && subcategoriesFetched && slugsReady && !unknownSubcategory && Boolean(categoryId);
   const metaPath = subcategoryMatch
     ? `/category/${categorySlug}/${slugMap.get(subcategoryMatch.id)}`
-    : `/category/${categorySlug}`;
+    : (subcategorySlug && subcategoriesError && normalizedSubSlug)
+      ? `/category/${categorySlug}/${normalizedSubSlug}`
+      : `/category/${categorySlug}`;
   const metaTitle = subcategoryMatch
     ? `${subcategoryMatch.subcategory} | ${actualCategory} | GBM Menuiserie`
     : `${actualCategory} sur mesure | GBM Menuiserie`;

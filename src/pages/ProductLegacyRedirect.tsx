@@ -20,8 +20,9 @@ export function ProductLegacyRedirect() {
 
       const { data, error } = await supabase.from('projects').select('id, title');
       if (cancelled) return;
-      if (error || !data) {
-        setMissing(true);
+      // Keep waiting on a transient catalog failure so a valid /product/:id
+      // URL is not rewritten as a noindex 404.
+      if (error || !data || data.length === 0) {
         return;
       }
 
