@@ -41,6 +41,9 @@ function App() {
               <Route
                 key={redirect.from}
                 path={redirect.from}
+                // React Router matches paths case-insensitively by default.
+                // /category/Laquage must not capture the canonical /category/laquage page.
+                caseSensitive={redirect.from !== redirect.from.toLowerCase()}
                 element={<LegacyRedirectPage to={redirect.to} label={redirect.label} />}
               />
             ))}

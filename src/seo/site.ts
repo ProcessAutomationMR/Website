@@ -152,6 +152,101 @@ export const LEGACY_REDIRECTS = [
     to: '/category/menuiserie/',
     label: 'Menuiserie sur mesure',
   },
+  {
+    from: '/category/Laquage',
+    to: '/category/laquage/',
+    label: 'Laquage sur mesure',
+  },
+  {
+    from: '/bergerac',
+    to: '/menuisier-bergerac/',
+    label: 'Menuisier à Bergerac',
+  },
+  {
+    from: '/entreprise-menuiserie-traditionnelle-bergerac',
+    to: '/menuisier-bergerac/',
+    label: 'Menuisier à Bergerac',
+  },
+  {
+    from: '/mes-realisations',
+    to: '/projects/',
+    label: 'Nos créations',
+  },
+  {
+    from: '/contact-menuisier-charpentier-sigoules',
+    to: '/contact/',
+    label: 'Contact',
+  },
+  {
+    from: '/charte-d-utilisation-des-donnees-personnelles',
+    to: '/politique-confidentialite/',
+    label: 'Politique de confidentialité',
+  },
+  {
+    from: '/plan-du-site',
+    to: '/',
+    label: 'Accueil',
+  },
+  {
+    from: '/cuisines-sur-mesure-menuisier-sarlat-la-caneda',
+    to: '/menuisier-sarlat/',
+    label: 'Menuisier à Sarlat-la-Canéda',
+  },
+  {
+    from: '/fabrication-pose-de-menuiseries-red-cedar-bordeaux',
+    to: '/menuisier-bordeaux/',
+    label: 'Menuisier à Bordeaux',
+  },
+  {
+    from: '/pose-porte-interieure-stratifiee-bergerac',
+    to: '/menuisier-bergerac/',
+    label: 'Menuisier à Bergerac',
+  },
+  {
+    from: '/volets-menuiseries-sur-mesure-bergerac',
+    to: '/menuisier-bergerac/',
+    label: 'Menuisier à Bergerac',
+  },
+  {
+    from: '/porte-interieure-sur-mesure',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
+  {
+    from: '/porte-interieure-sur-mesure-toulouse',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
+  {
+    from: '/fabrication-pose-porte-d-entree-libourne',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
+  {
+    from: '/pose-porte-en-chene-pomport',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
+  {
+    from: '/fabrication-et-pose-fenetres-campsegret',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
+  {
+    from: '/pose-de-volets-a-velines-dordogne',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
+  {
+    from: '/fabrication-pose-de-planchers-velines',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
+  {
+    from: '/pose-de-parquet-stratifie-sigoules',
+    to: '/category/menuiserie/',
+    label: 'Menuiserie sur mesure',
+  },
 ] as const;
 
 export function toMetaDescription(text: string, fallback: string): string {

@@ -50,6 +50,7 @@ export function ProductDetailPage() {
   const [allImages, setAllImages] = useState<string[]>([]);
   const [sortedGalleryImages, setSortedGalleryImages] = useState<ImageWithOrientation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   const [showCarousel, setShowCarousel] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showDescriptionModal, setShowDescriptionModal] = useState(false);
@@ -68,64 +69,78 @@ export function ProductDetailPage() {
 
   const fetchProject = async () => {
     setLoading(true);
-    const { data: catalog, error: catalogError } = await supabase
-      .from('projects')
-      .select('id, title');
+    setLoadState('loading');
+    setProject(null);
 
-    if (catalogError || !catalog) {
-      setProject(null);
-      setLoading(false);
-      return;
-    }
+    try {
+      const { data: catalog, error: catalogError } = await supabase
+        .from('projects')
+        .select('id, title');
 
-    const nextSlugMap = projectSlugMap(catalog);
-    setSlugMap(nextSlugMap);
-    const resolvedId = projectIdBySlug(slug, nextSlugMap);
-
-    if (!resolvedId) {
-      setProject(null);
-      setLoading(false);
-      return;
-    }
-
-    incrementProjectRanking(resolvedId);
-
-    const viewedProjectsStr = sessionStorage.getItem('viewed_projects');
-    const viewedProjects = viewedProjectsStr ? JSON.parse(viewedProjectsStr) : [];
-
-    if (!viewedProjects.includes(resolvedId)) {
-      viewedProjects.push(resolvedId);
-      sessionStorage.setItem('viewed_projects', JSON.stringify(viewedProjects));
-
-      const totalViews = viewedProjects.length;
-      const shownThresholdsStr = sessionStorage.getItem('modal_shown_thresholds');
-      const shownThresholds = shownThresholdsStr ? JSON.parse(shownThresholdsStr) : [];
-
-      const thresholds = [20, 40, 60, 80];
-      const currentThreshold = thresholds.find(t => t === totalViews);
-
-      if (currentThreshold && !shownThresholds.includes(currentThreshold)) {
-        setTimeout(() => setShowDescriptionModal(true), 1000);
-        shownThresholds.push(currentThreshold);
-        sessionStorage.setItem('modal_shown_thresholds', JSON.stringify(shownThresholds));
+      // A failed, empty, or incomplete catalog is not proof that the slug is missing.
+      if (catalogError || !catalog || catalog.length === 0) {
+        setLoadState('unavailable');
+        setLoading(false);
+        return;
       }
-    }
 
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .eq('id', resolvedId)
-      .maybeSingle();
+      const nextSlugMap = projectSlugMap(catalog);
+      setSlugMap(nextSlugMap);
+      const resolvedId = projectIdBySlug(slug, nextSlugMap);
 
-    if (!error && data) {
+      if (!resolvedId) {
+        setLoadState('missing');
+        setLoading(false);
+        return;
+      }
+
+      incrementProjectRanking(resolvedId);
+
+      const viewedProjectsStr = sessionStorage.getItem('viewed_projects');
+      const viewedProjects = viewedProjectsStr ? JSON.parse(viewedProjectsStr) : [];
+
+      if (!viewedProjects.includes(resolvedId)) {
+        viewedProjects.push(resolvedId);
+        sessionStorage.setItem('viewed_projects', JSON.stringify(viewedProjects));
+
+        const totalViews = viewedProjects.length;
+        const shownThresholdsStr = sessionStorage.getItem('modal_shown_thresholds');
+        const shownThresholds = shownThresholdsStr ? JSON.parse(shownThresholdsStr) : [];
+
+        const thresholds = [20, 40, 60, 80];
+        const currentThreshold = thresholds.find(t => t === totalViews);
+
+        if (currentThreshold && !shownThresholds.includes(currentThreshold)) {
+          setTimeout(() => setShowDescriptionModal(true), 1000);
+          shownThresholds.push(currentThreshold);
+          sessionStorage.setItem('modal_shown_thresholds', JSON.stringify(shownThresholds));
+        }
+      }
+
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('id', resolvedId)
+        .maybeSingle();
+
+      if (error || !data) {
+        setLoadState('unavailable');
+        setLoading(false);
+        return;
+      }
+
       setProject(data);
+      setLoadState('ready');
       await fetchFirstImage(data);
       await fetchAdjacentProjects(data.category_id, resolvedId);
 
       analyticsService.logPageView(`Product Detail: ${data.title}`);
       analyticsService.logProjectView(data.id, data.title);
+      setLoading(false);
+    } catch {
+      setLoadState('unavailable');
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const fetchAdjacentProjects = async (categoryId: string, currentId: string) => {
@@ -306,16 +321,59 @@ export function ProductDetailPage() {
   }, [showCarousel, allImages]);
 
 
-  if (loading) {
+  const fallbackPath = slug ? projectPath(slug) : '/projects/';
+
+  if (loading || loadState === 'loading') {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
+        <DocumentMeta
+          title="Réalisation | GBM Menuiserie"
+          description="Réalisation de menuiserie et d'agencement sur mesure par GBM Menuiserie à Sigoulès."
+          path={fallbackPath}
+        />
         <div className="w-12 h-12 border-4 border-neutral-800 border-t-white rounded-full animate-spin"></div>
       </div>
     );
   }
 
-  if (!project) {
+  if (loadState === 'missing') {
     return <NotFoundPage />;
+  }
+
+  if (loadState === 'unavailable' || !project) {
+    return (
+      <div className="min-h-screen bg-black text-white">
+        <DocumentMeta
+          title="Réalisation | GBM Menuiserie"
+          description="Réalisation de menuiserie et d'agencement sur mesure par GBM Menuiserie à Sigoulès."
+          path={fallbackPath}
+        />
+        <PageReady />
+        <div className="container mx-auto px-6 pt-44 pb-24 text-center max-w-2xl">
+          <h1 className="text-4xl font-light mb-6 tracking-wide">Réalisation temporairement indisponible</h1>
+          <p className="text-xl text-neutral-300 font-light leading-relaxed mb-10">
+            Le chargement de cette réalisation a échoué. Réessayez dans un instant, ou parcourez l'ensemble de nos créations.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                void fetchProject();
+              }}
+              className="inline-block bg-white text-neutral-900 px-8 py-3 font-medium hover:bg-neutral-100 transition-colors"
+            >
+              Réessayer
+            </button>
+            <Link
+              to="/projects"
+              className="inline-block border border-neutral-700 text-white px-8 py-3 font-medium hover:bg-neutral-900 transition-colors"
+            >
+              Voir nos créations
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const category = categoryById(project.category_id);
